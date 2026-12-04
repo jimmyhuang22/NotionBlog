@@ -1,6 +1,7 @@
 import type { Game } from "../../../contracts/content.ts";
 import type { ContentRepository } from "../../../contracts/repository.ts";
 import { compareContent } from "./website.ts";
+import { gameExperienceDate } from "./game-date.ts";
 
 const RECENT_GAMES = 8;
 const MAX_LEGACY_PAGES = 12;
@@ -24,6 +25,6 @@ export async function readRecentGamesFrom(repository: ContentRepository, timeZon
 
   return games.filter(game => game.lastPlayedDate?.start)
     .sort((a, b) => b.lastPlayedDate!.start.localeCompare(a.lastPlayedDate!.start)
-      || compareContent(a, b, "date-desc", timeZone))
+      || compareContent(a, b, "date-desc", timeZone, gameExperienceDate))
     .slice(0, RECENT_GAMES);
 }
