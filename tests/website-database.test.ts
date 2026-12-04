@@ -100,6 +100,15 @@ test("v2 database supports all DTOs and preserves the frozen v1 worker and roles
    const bad=structuredClone(batch.find(record=>record.detail.item.kind==="game")!);
    Object.assign(bad.detail.item,{lastPlayedDate:{start:"invalid",end:null,precision:"datetime"}});
    assert.throws(()=>validateWebsiteRecord(bad),controlled("CONTENT_UNAVAILABLE"));
+   const originalStatus=game.status;
+   game.status="playing";
+   await publish();
+   assert.deepEqual((await repo.getLibraryYears!("game",{status:"playing"})).years,[{year:2025,count:1}]);
+   const playing=await repo.list("game",{status:"playing",year:2025});
+   assert.equal(playing.total,1);
+   assert.equal(playing.items[0].archiveDate?.start,"2026-09-01");
+   assert.equal((await repo.list("game",{status:"playing",year:2026})).total,0);
+   game.status=originalStatus;
    delete game.lastPlayedDate;
    await publish();
    assert.equal((await repo.get("game",game.slug))!.item.lastPlayedDate,null);

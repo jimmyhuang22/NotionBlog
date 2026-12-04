@@ -1,8 +1,8 @@
 import type { DateRange, Game } from "../../../contracts/content.ts";
 import { dateParts } from "../format.ts";
 
-/** Invalidate cursors made with the former latest-play archive policy. */
-export const GAME_DATE_POLICY = "experience-day-v3";
+/** Invalidate cursors made before playing games began using their platform date. */
+export const GAME_DATE_POLICY = "playing-platform-day-v1";
 
 const observedPlatforms = new Set(["Steam", "PlayStation", "Switch", "Switch 2", "3DS", "Wii U"]);
 
@@ -41,9 +41,14 @@ export function gameActivityDate(game: Game, timeZone: string): DateRange | null
   return start ? { start, end: null, precision: "date" } : null;
 }
 
-/** Use the server's resolved day in clients; derive it for legacy/unprojected inputs. */
-export function gameBrowsingDate(game: Game, timeZone = "UTC"): DateRange | null {
+/** Use the server's resolved experience day; derive it for legacy inputs. */
+export function gameExperienceDate(game: Game, timeZone = "UTC"): DateRange | null {
   return game.archiveDate !== undefined ? game.archiveDate : resolvedArchiveDate(game, timeZone);
+}
+
+export function gameBrowsingDate(game: Game, timeZone = "UTC"): DateRange | null {
+  const platform = game.status === "playing" ? platformPlayDay(game.lastPlayedDate, timeZone) : null;
+  return platform ?? gameExperienceDate(game, timeZone);
 }
 
 /** Recompute derived data in the reader's zone; never trust a stale stored archiveDate. */

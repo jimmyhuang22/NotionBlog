@@ -43,8 +43,8 @@ test("only a personal date fills the archive; account, first, release and edit d
   assert.equal(projectGameDates(game({ firstPlayedDate: undefined }), zone).firstPlayedDate, null);
 });
 
-test("a later login cannot move any game status out of its experience year, including cross-year ranges", () => {
-  for (const status of ["playing", "clear", "platinumed", "wishlist", "unknown"] as const) {
+test("a later login cannot move other game statuses out of their experience year", () => {
+  for (const status of ["clear", "platinumed", "wishlist", "unknown"] as const) {
     const input = game({ status, playedDate: day("2023-12-10", "2024-02-03"), lastPlayedDate: day("2026-10-20"), archiveDate: day("2026-10-20") });
     const output = projectGameDates(input, zone);
     assert.equal(contentYear(output, zone), 2024);
@@ -58,7 +58,28 @@ test("a later login cannot move any game status out of its experience year, incl
   }
 });
 
-test("stable archives retain playing activity and F44 completion dates independently", () => {
+test("playing games browse by the platform day first, then the personal experience day", () => {
+  const lastPlayedDate = moment("2025-12-31T13:30:00Z");
+  const playedDate = day("2023-12-10", "2027-02-03");
+  const input = game({ status: "playing", playedDate, lastPlayedDate });
+  assert.deepEqual(gameBrowsingDate(input, zone), day("2026-01-01"));
+  const item = projectGameDates(input, zone);
+  assert.deepEqual(item.archiveDate, day("2027-02-03"));
+  assert.deepEqual(item.playedDate, playedDate);
+  assert.equal(contentYear(item, zone), 2026);
+  assert.equal(matchesContent(item, { status: "playing", year: 2026 }, zone), true);
+  assert.equal(matchesContent(item, { year: 2027 }, zone), false);
+
+  const later = projectGameDates({ ...input, lastPlayedDate: null }, zone);
+  assert.equal(contentYear(later, zone), 2027);
+  assert.ok(compareContent(later, item, "date-desc", zone) < 0);
+  assert.ok(compareContent(later, item, "date-asc", zone) > 0);
+  assert.deepEqual(gameBrowsingDate({ ...input, lastPlayedDate: day("2026-02-31") }, zone), day("2027-02-03"));
+  const missing = projectGameDates({ ...input, playedDate: null, lastPlayedDate: null, playedTime: { value: 12, unit: "hour" } }, zone);
+  assert.equal(matchesContent(missing, { year: "undated" }, zone), true);
+});
+
+test("browsing dates retain playing activity and F44 completion dates independently", () => {
   for (const status of ["playing", "clear", "platinumed"] as const) {
     const item = projectGameDates(game({ status, playedDate: day("2023-01-02", "2023-08-03"), lastPlayedDate: moment("2025-12-31T13:30:00Z") }), zone);
     const detail = { item, document: null };
@@ -66,7 +87,7 @@ test("stable archives retain playing activity and F44 completion dates independe
     assert.deepEqual(events.map(event => [event.type, event.occurredAt]), status === "playing"
       ? [["game-playing", day("2026-01-01")]]
       : [["game-playing", day("2026-01-01")], [status === "clear" ? "game-cleared" : "game-platinumed", day("2023-08-03")]]);
-    assert.equal(contentYear(item, zone), 2023);
+    assert.equal(contentYear(item, zone), status === "playing" ? 2026 : 2023);
     const noPersonal = timelineEvents({ version: "same", records: [{ ...detail, item: projectGameDates({ ...item, playedDate: null }, zone) }] }, zone);
     assert.deepEqual(noPersonal.map(event => [event.type, event.occurredAt]), [["game-playing", day("2026-01-01")]]);
   }
@@ -94,7 +115,7 @@ test("SQL read projection removes legacy platform times from list, detail, metad
     return { rows: [{ result: { runId: "test-run", revision: "1", schemaDigest: WEBSITE_SCHEMA_DIGEST, records: [{ item: raw, document: null }], links: [], mediaIds: [] } }] as T[] };
   } }, { timeZone: zone });
   const features = Object.fromEntries(CONTENT_KINDS.map(k => [k, true])) as typeof contentFeatures;
-  const request = new Request("https://example.test/api/content/game?year=2023");
+  const request = new Request("https://example.test/api/content/game?status=playing&year=2026");
   for (const response of [await contentListResponse(request, "game", repo, features), await contentDetailResponse(new Request("https://example.test/api/content/game/example"), "game", raw.slug, repo, features)]) {
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "no-store");
@@ -143,8 +164,8 @@ test("mock readers supply the same day-only contract as real providers", async (
   assert.equal((await repo.getLibraryYears!("game", { status: "playing" })).undatedCount, (await repo.list("game", { status: "playing", year: "undated" })).total);
 });
 
-test("a cursor from the former latest-play policy cannot continue a stable experience list", async () => {
-  const legacy = createHash("sha256").update(JSON.stringify(["game", zone, "max-play-day-v2", { limit: 1, order: "date-desc" }])).digest("base64url");
+test("a cursor from the former experience-only policy cannot continue a game list", async () => {
+  const legacy = createHash("sha256").update(JSON.stringify(["game", zone, "experience-day-v3", { limit: 1, order: "date-desc" }])).digest("base64url");
   const repo = createMockRepository({ timeZone: zone });
   await assert.rejects(repo.list("game", { limit: 1, cursor: `m1.${legacy}.1` }), (error: unknown) => error instanceof Error && "code" in error && error.code === "INVALID_QUERY");
   const first = await repo.list("game", { limit: 1 });
