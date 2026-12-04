@@ -31,4 +31,15 @@ export default [
       "react-hooks/exhaustive-deps": "error",
     },
   },
+  {
+    files: ["src/{app,components}/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{
+          regex: "(?:^|/)(?:server/(?:database|notion|social)|adapters)(?:/|$)|^(?:@notionhq/client|pg)(?:/|$)",
+          message: "Read through src/lib/content and use public types from contracts.",
+        }],
+      }],
+    },
+  },
 ];
