@@ -281,4 +281,24 @@ test("published library HTTP and SSR pages prepare only selected covers and reje
   assert.deepEqual(await optimized.getLibraryYears!("game", filtered), {
     years: [], undatedCount: 0, timeZone: "UTC", platformTotal: 8, platforms: [{ key: "playstation", count: 8 }],
   });
+
+  await h.db.query(`UPDATE nb_v2.records SET item=item || change.fields
+    FROM (VALUES
+      ('game-1', '{"status":"playing","lastPlayedDate":{"start":"2027-01-02","end":null,"precision":"date"}}'::jsonb),
+      ('game-2', '{"status":"playing","lastPlayedDate":null}'::jsonb),
+      ('game-3', '{"status":"playing","lastPlayedDate":null,"playedDate":null}'::jsonb)
+    ) AS change(id, fields) WHERE run_id=$1 AND nb_v2.records.id=change.id`, [h.lease.runId]);
+  const playingYears = await libraryYearsResponse(req("/api/library/game/years?status=playing"), "game", optimized, all);
+  assert.equal(playingYears.status, 200);
+  const expectedPlaying = await legacy.getLibraryYears!("game", { status: "playing" });
+  assert.deepEqual(expectedPlaying.years, [{ year: 2027, count: 1 }, { year: 2026, count: 1 }]);
+  assert.equal(expectedPlaying.undatedCount, 1);
+  assert.deepEqual((await playingYears.json()).data, expectedPlaying);
+  for (const [year, id] of [[2027, "game-1"], [2026, "game-2"], ["undated", "game-3"]] as const) {
+    const response = await contentListResponse(req(`/api/content/game?status=playing&year=${year}&limit=1`), "game", optimized, all);
+    assert.equal(response.status, 200);
+    const { data } = await response.json();
+    assert.equal(data.total, 1);
+    assert.deepEqual(data.items.map((item: { id: string }) => item.id), [id]);
+  }
 });
