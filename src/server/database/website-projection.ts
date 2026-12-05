@@ -31,7 +31,8 @@ export const WEBSITE_LIBRARY_YEARS_SQL = `WITH projection AS MATERIALIZED (
   'records', (SELECT COALESCE(jsonb_agg(jsonb_build_object('document', NULL::jsonb,
     'item', jsonb_build_object('kind', item->'kind', 'status', item->'status') ||
       CASE $1::text
-        WHEN 'game' THEN jsonb_build_object('playedDate', item->'playedDate', 'platforms', item->'platforms')
+        WHEN 'game' THEN jsonb_build_object(
+          'playedDate', item->'playedDate', 'lastPlayedDate', item->'lastPlayedDate', 'platforms', item->'platforms')
         WHEN 'book' THEN jsonb_build_object('readingDate', item->'readingDate')
         WHEN 'movie' THEN jsonb_build_object('watchedDate', item->'watchedDate')
       END)), '[]'::jsonb)
