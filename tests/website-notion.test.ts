@@ -132,9 +132,14 @@ test("Game rollups stay independent of stable experience years and do not expose
  const laterManual=await repo.list("game",{year:2027});
  assert.deepEqual(laterManual.items[0].archiveDate,{start:"2027-01-02",end:null,precision:"date"});
  page.properties.Date={id:"d",type:"date",date:original};
+ const originalStatus=page.properties.Status;
+ page.properties.Status={id:"s",type:"select",select:{id:"playing",name:"Playing",color:"default"}};
+ assert.deepEqual((await repo.getLibraryYears!("game",{status:"playing"})).years,[{year:2026,count:1}]);
+ assert.equal((await repo.list("game",{status:"playing",year:2026})).items[0].archiveDate?.start,"2023-08-01");
  const rollup=page.properties.Last as { type:"rollup";rollup:{type:string;date:typeof latest|null;function:string} };
  rollup.rollup.date=null;
- assert.deepEqual((await repo.getLibraryYears!("game")).years,[{year:2023,count:1}]);
+ assert.deepEqual((await repo.getLibraryYears!("game",{status:"playing"})).years,[{year:2023,count:1}]);
+ page.properties.Status=originalStatus;
  rollup.rollup.type="incomplete";
  await assert.rejects(repo.getLibraryYears!("game"),error=>error instanceof ContentServiceError&&error.code==="CONTENT_UNAVAILABLE");
  rollup.rollup.type="unsupported";

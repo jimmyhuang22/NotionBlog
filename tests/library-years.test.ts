@@ -75,8 +75,8 @@ test("game browsing remains in the personal experience year despite later platfo
   const mock = createMockRepository();
   const sample = fixtureItems.game.find(item => item.status === "playing" && item.lastPlayedDate && item.playedDate === null)!;
   const listed = await mock.list("game", { status: "playing", year: "undated", limit: 50 });
-  assert.ok(listed.items.some(item => item.id === sample.id));
-  assert.ok(!(await mock.list("game", { status: "playing", year: 2025, limit: 50 })).items.some(item => item.id === sample.id));
+  assert.ok(!listed.items.some(item => item.id === sample.id));
+  assert.ok((await mock.list("game", { status: "playing", year: 2025, limit: 50 })).items.some(item => item.id === sample.id));
   const years = await mock.getLibraryYears!("game", { status: "playing" });
   assert.equal(years.undatedCount, listed.total);
 });
@@ -163,7 +163,8 @@ test("game platform counts follow status while years, undated items and cursors 
   const summary = await repo.getLibraryYears!("game", { status: "playing", platform: "pc" });
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).data, summary);
-  assert.equal(summary.undatedCount, 1);
+  assert.equal(summary.undatedCount, 0);
+  assert.deepEqual(summary.years, [{ year: 2025, count: 2 }]);
 });
 
 test("library summary HTTP validates status, uses no-store, gates kinds and scrubs failed providers", async () => {

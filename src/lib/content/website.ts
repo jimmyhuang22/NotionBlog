@@ -67,9 +67,10 @@ function timelineDate(item: AnyContent, zone: string): DateRange | null {
   if (item.kind === "game") return gameActivityDate(item, zone);
   return contentDate(item, zone);
 }
-export function compareContent(a: AnyContent, b: AnyContent, order: ListQuery["order"] = "date-desc", timeZone = "UTC"): number {
+export function compareContent<A extends AnyContent, B extends AnyContent>(a: A, b: B, order: ListQuery["order"] = "date-desc", timeZone = "UTC",
+  dateOf: (item: A | B, timeZone: string) => DateRange | null = contentDate): number {
   if (order !== "title-asc") {
-    const da = contentDate(a, timeZone)?.start ?? null, db = contentDate(b, timeZone)?.start ?? null;
+    const da = dateOf(a, timeZone)?.start ?? null, db = dateOf(b, timeZone)?.start ?? null;
     if (da === null && db !== null) return 1;
     if (db === null && da !== null) return -1;
     if (da !== null && db !== null && da !== db) return order === "date-asc" ? da.localeCompare(db) : db.localeCompare(da);
