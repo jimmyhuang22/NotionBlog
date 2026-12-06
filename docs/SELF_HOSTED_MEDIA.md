@@ -16,7 +16,7 @@
 
 接口不提供原图读取方法，不连接COS/Notion，不在请求期间缩放或编码。每次在文件读取前后查询既有媒体资格，比较runId、assetId、owner、原件SHA及来源指纹。即使没有旧缩略图登记，现有400档资格函数仍能返回source与runId；本轮未增加SQL或角色权限。
 
-响应使用`private, no-store`、`noindex, nofollow`、`no-referrer`及`nosniff`。这不免除服务器公网流量或带宽；文件仍经网站HTTP返回。当前不启用Caddy静态根目录或共享缓存。
+合格展示图的 `200` 和 `304` 允许浏览器私有缓存一天并带强 ETag。条件请求仍读取和校验展示文件，并在读盘后复核资格。拒绝、缺失和错误响应使用 `private, no-store`。展示图保留 `noindex, nofollow`、`no-referrer` 和 `nosniff`，并禁止 CDN 缓存。文件仍经网站 HTTP 返回，Caddy 静态目录不对外开放。参见[缓存决定](decisions/2026-12-07-self-hosted-display-media-cache.md)。
 
 ## Mac离线生成
 

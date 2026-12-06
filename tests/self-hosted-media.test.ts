@@ -42,7 +42,9 @@ test("display bundle keeps a native-size maximum when the legacy1600 is absent, 
     const names = await readdir(join(f.root, "objects")); assert(!names.includes(hash(f.bytes) + ".webp"));
     const selected = selectDisplayFile(asset, 1600); assert.equal(selected.sha256, asset.base.sha256);
     const response = await displayMediaResponse(asset.assetId, null, { qualify: async () => f.source, store: f.store });
-    assert.equal(response.status, 200); assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "private, max-age=86400, must-revalidate");
+    assert.equal(response.headers.get("etag"), `"dm1-${asset.base.sha256}"`);
     const body = Buffer.from(await response.arrayBuffer()); assert.equal(hash(body), asset.base.sha256);
     const meta = await sharp(body).metadata(); assert.equal(meta.width, 1000); assert(!meta.exif);
   } finally { await f.close(); }
@@ -71,6 +73,8 @@ test("large and transparent inputs use bounded derived WebP; small aliases and z
 test("a withdrawal or changed run/source/owner during disk reading returns404, with no original port", async () => {
   const f = await fixture(120, 80);
   try {
+    const assetId = f.source.source.media.assetId;
+    const ifNoneMatch = `"dm1-${selectDisplayFile(f.manifest.assets[0], 800).sha256}"`;
     for (const mutation of ["withdrawn", "run", "sha", "fingerprint", "owner"] as const) {
       let reads = 0;
       const changed = structuredClone(f.source);
@@ -78,14 +82,19 @@ test("a withdrawal or changed run/source/owner during disk reading returns404, w
       if (mutation === "sha") changed.source.media.sha256 = "b".repeat(64);
       if (mutation === "fingerprint") changed.source.binding.sourceFingerprint = "b".repeat(64);
       if (mutation === "owner") changed.source.media.ownerPageId = "another-owner";
-      const response = await displayMediaResponse(f.source.source.media.assetId, 800, {
-        store: f.store, qualify: async () => ++reads === 1 ? f.source : mutation === "withdrawn" ? null : changed,
+      const response = await displayMediaResponse(assetId, 800, {
+        store: f.store, ifNoneMatch, qualify: async () => ++reads === 1 ? f.source : mutation === "withdrawn" ? null : changed,
       });
       assert.equal(response.status, 404); assert.equal(reads, 2); assert.equal((await response.arrayBuffer()).byteLength, 0);
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      assert.equal(response.headers.get("etag"), null);
     }
     let disk = 0;
-    assert.equal((await displayMediaResponse(f.source.source.media.assetId, 400, { qualify: async () => null,
-      store: { ...f.store, read: async () => { disk++; throw Error(); } } })).status, 404); assert.equal(disk, 0);
+    const denied = await displayMediaResponse(assetId, 800, { qualify: async () => null, ifNoneMatch,
+      store: { ...f.store, read: async () => { disk++; throw Error(); } } });
+    assert.equal(denied.status, 404);
+    assert.equal(denied.headers.get("cache-control"), "private, no-store");
+    assert.equal(disk, 0);
   } finally { await f.close(); }
 });
 

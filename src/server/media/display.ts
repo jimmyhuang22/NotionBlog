@@ -8,6 +8,7 @@ import {mediaIdentity} from "../database/website-validation.ts";
 import {readDisplayAssets,DisplayError,type DisplayProjection} from "../database/display.ts";
 import {selectDisplayFile,displayAssetId,displayRunId,type DisplayAsset,type DisplayFile,type DisplayWidth} from "../self-hosted-media/manifest.ts";
 import {verifyDisplayBytes} from "../self-hosted-media/files.ts";
+import {qualifiedDisplayResponse} from "../self-hosted-media/response.ts";
 import {DISPLAY_V2_RECIPE} from "../self-hosted-media/manifest.ts";
 import type {ObjectStorage} from "../database/storage.ts";
 import {WEBSITE_SCHEMA_DIGEST} from "../../../contracts/website-sync.ts";
@@ -22,6 +23,8 @@ export function displayStoredMedia(asset:DisplayAsset,file:DisplayFile):StoredMe
 }
 export async function databaseDisplayResponse(assetId:string,width:DisplayWidth|null,ports:{
  read(assetId:string):Promise<DisplayProjection|null>;storage():Pick<ObjectStorage,"read">;
+ /** Only the private-disk website passes a validator, including null on the initial request. */
+ ifNoneMatch?:string|null;
 }):Promise<Response>{
  const headers={"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"};
  const missing=()=>new Response(null,{status:404,headers});
@@ -31,6 +34,7 @@ export async function databaseDisplayResponse(assetId:string,width:DisplayWidth|
  verifyDisplayBytes(file,bytes,DISPLAY_V2_RECIPE);
  const current=await ports.read(assetId);
  if(!current||JSON.stringify(current)!==JSON.stringify(first))return missing();
+ if(ports.ifNoneMatch!==undefined)return qualifiedDisplayResponse(file,bytes,ports.ifNoneMatch);
  return new Response(Buffer.from(bytes),{headers:{...cacheableMediaHeaders(headers),"Content-Type":file.mime,"Content-Length":String(bytes.byteLength)}});
 }
 function deliveryHint(asset: DisplayAsset): NonNullable<ImageAsset["delivery"]> {

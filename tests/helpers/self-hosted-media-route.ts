@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { mkdtemp, realpath, readFile, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -20,6 +20,7 @@ import { installMediaRouteCheckout } from "./media-route-pool.ts";
 const require = createRequire(import.meta.url);
 const context = require("../../scripts/self-hosted/context.cjs");
 const profile = require("../../scripts/self-hosted/profile.cjs");
+const publishedDisk = process.argv.includes("--published-private-disk");
 const root = await realpath(await mkdtemp(join(tmpdir(), "self-hosted-http-")));
 const database = await PGlite.create(), originalQuery = Pool.prototype.query, clientFetch = globalThis.fetch;
 let server: ReturnType<typeof createServer> | undefined, undo: (() => void) | undefined, queries = 0, remoteCalls = 0;
@@ -46,40 +47,98 @@ try {
   await writer.promote(lease, { records: 1, media: 1, complete: true });
   const qualified = await readThumbnail(reader, "v2", media.assetId, 400); assert(qualified); assert.equal(qualified.thumbnail, null);
   const displayRoot = join(root, "display"), manifest = await buildDisplayBundle(displayRoot, lease.runId, [{ source: qualified, bytes: input }]);
+  const asset = manifest.assets[0], diskRoot = join(root, "private-disk");
+  if (publishedDisk) {
+    await mkdir(diskRoot, { mode: 0o700 });
+    for (const { sha256 } of [asset.base, ...Object.values(asset.variants)])
+      await writeFile(join(diskRoot, sha256), await readFile(join(displayRoot, "objects", sha256 + ".webp")), { mode: 0o600 });
+  }
   const filename = join(root, "reader.json");
-  await writeFile(filename, JSON.stringify({ version: 1, environment: { DATABASE_READER_URL: "postgresql://nb_website_reader:fixture@localhost/display", DATABASE_CA_CERT: "-----BEGIN CERTIFICATE-----\nfixture-only\n-----END CERTIFICATE-----\n", SITE_URL: "http://localhost:3100", SELF_HOSTED_MEDIA_MODE: "display-only", SELF_HOSTED_MEDIA_ROOT: displayRoot } }), { mode: 0o600 });
-  context.install("runtime", process.cwd(), profile.readProfile(filename, true));
+  const environment = {
+    DATABASE_READER_URL: "postgresql://nb_website_reader:fixture@localhost/display",
+    DATABASE_CA_CERT: "-----BEGIN CERTIFICATE-----\nfixture-only\n-----END CERTIFICATE-----\n",
+    ...(publishedDisk ? {
+      SITE_URL: "https://example.invalid", DATABASE_PUBLICATION_MODE: "published", DATABASE_READ_PROJECTION: "scoped",
+      MEDIA_DELIVERY_MODE: "display-only", STORAGE_PROVIDER: "private-disk", THUMBNAIL_STORAGE_PROVIDER: "private-disk", PRIVATE_MEDIA_ROOT: diskRoot,
+    } : { SITE_URL: "http://localhost:3100", SELF_HOSTED_MEDIA_MODE: "display-only", SELF_HOSTED_MEDIA_ROOT: displayRoot }),
+  };
+  await writeFile(filename, JSON.stringify({ version: 1, environment, ...(publishedDisk ? { deployment: "public-website" } : {}) }), { mode: 0o600 });
+  context.install("runtime", process.cwd(), profile.readProfile(filename, !publishedDisk));
   Pool.prototype.query = (async function (this: Pool, text: string, values?: unknown[]) {
     queries++; const ssl = this.options.ssl;
     assert(ssl && typeof ssl === "object" && ssl.rejectUnauthorized === true);
+    if (publishedDisk && text === "SELECT nb_display_api.read_media($1,$2,$3) AS result") {
+      assert.equal(values?.[1], "published");
+      // The published display RPC is private. Model its return value using the
+      // fixture's stored descriptor and a fresh real deny/owner check in PGlite.
+      const eligible = await readThumbnail(reader, "v2", String(values?.[0]), 400);
+      return { rows: [{ result: eligible ? { runId: eligible.runId, revision: "1", asset } : null }] };
+    }
     return reader.query(text, values);
   }) as typeof Pool.prototype.query;
   undo = installMediaRouteCheckout();
   globalThis.fetch = async () => { remoteCalls++; throw Error("Unexpected original/object transport"); };
   const { GET } = await import("../../src/app/media/v2/[assetId]/route.ts");
-  const { getDatabaseRuntime } = await import("../../src/server/database/runtime.ts");
-  const page = await getDatabaseRuntime().repository.list("status", { limit: 1 });
-  assert.deepEqual(page.items[0].cover?.delivery, { mode: "display-only", maxWidth: 1000, maxHeight: 700 });
+  if (!publishedDisk) {
+    const { getDatabaseRuntime } = await import("../../src/server/database/runtime.ts");
+    const page = await getDatabaseRuntime().repository.list("status", { limit: 1 });
+    assert.deepEqual(page.items[0].cover?.delivery, { mode: "display-only", maxWidth: 1000, maxHeight: 700 });
+  }
   server = createServer((request, response) => {
     void (async () => {
-      const result = await GET(new Request("http://localhost" + request.url), { params: Promise.resolve({ assetId: media.assetId }) });
+      const headers = new Headers();
+      const condition = request.headers["if-none-match"];
+      if (condition) headers.set("if-none-match", condition);
+      const url = new URL(request.url!, "http://localhost");
+      const result = await GET(new Request(url, { headers }), { params: Promise.resolve({ assetId: url.pathname.split("/").at(-1)! }) });
       response.writeHead(result.status, Object.fromEntries(result.headers)); response.end(Buffer.from(await result.arrayBuffer()));
     })().catch(() => { response.writeHead(500).end(); });
   });
   await new Promise<void>(resolve => server!.listen(0, "127.0.0.1", resolve));
   const address = server.address(); assert(address && typeof address !== "string"); const base = "http://127.0.0.1:" + address.port + "/media/v2/" + media.assetId;
-  for (const query of ["", "?thumbnail=400", "?thumbnail=800", "?thumbnail=1600"]) {
+  const etags = new Map<string, string>();
+  for (const query of ["", "?thumbnail=400", "?thumbnail=800", "?thumbnail=1600", "?thumbnail=1920"]) {
     const response = await clientFetch(base + query); assert.equal(response.status, 200);
     const bytes = Buffer.from(await response.arrayBuffer()), meta = await sharp(bytes).metadata();
-    assert(meta.width! <= 1000); assert.equal(meta.hasAlpha, true); assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert(meta.width! <= 1000); assert.equal(meta.hasAlpha, true);
+    const etag = `"dm1-${createHash("sha256").update(bytes).digest("hex")}"`;
+    etags.set(query, etag);
+    assert.equal(response.headers.get("etag"), etag);
+    const unchanged = await clientFetch(base + query, { headers: { "If-None-Match": etag } });
+    assert.equal(unchanged.status, 304);
+    assert.equal(unchanged.headers.get("etag"), etag);
+    assert.equal(unchanged.headers.get("content-length"), null);
+    assert.equal((await unchanged.arrayBuffer()).byteLength, 0);
+    for (const result of [response, unchanged]) {
+      assert.equal(result.headers.get("cache-control"), "private, max-age=86400, must-revalidate");
+      assert.equal(result.headers.get("cdn-cache-control"), "no-store");
+      assert.equal(result.headers.get("vercel-cdn-cache-control"), "no-store");
+      assert.equal(result.headers.get("referrer-policy"), "no-referrer");
+      assert.equal(result.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(result.headers.get("x-robots-tag"), "noindex, nofollow");
+    }
   }
-  assert.equal((await clientFetch(base + "?thumbnail=400&thumbnail=800")).status, 400);
-  const object = join(displayRoot, "objects", manifest.assets[0].base.sha256 + ".webp"), saved = await readFile(object);
-  await writeFile(object, Buffer.alloc(saved.length)); assert.equal((await clientFetch(base)).status, 503); await writeFile(object, saved);
+  const getWithOldTag = (url: string) => clientFetch(url, { headers: { "If-None-Match": etags.get("")! } });
+  const otherSize = await getWithOldTag(base + "?thumbnail=400");
+  assert.equal(otherSize.status, 200);
+  assert.equal(otherSize.headers.get("etag"), etags.get("?thumbnail=400"));
+  await otherSize.arrayBuffer();
+  const checkUncacheable = async (url: string, status: number) => {
+    const response = await getWithOldTag(url);
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.equal(response.headers.get("etag"), null);
+    await response.arrayBuffer();
+  };
+  await checkUncacheable(base + "?thumbnail=400&thumbnail=800", 400);
+  await checkUncacheable(base.replace(media.assetId, "a1." + "f".repeat(64)), 404);
+  const object = publishedDisk ? join(diskRoot, asset.base.sha256) : join(displayRoot, "objects", asset.base.sha256 + ".webp");
+  const saved = await readFile(object);
+  await writeFile(object, Buffer.alloc(saved.length)); await checkUncacheable(base, 503); await writeFile(object, saved);
   await database.query("SELECT nb_v2_api.set_denied($1,true)", [item.id]);
-  assert.equal((await clientFetch(base)).status, 404); assert.equal(remoteCalls, 0);
+  await checkUncacheable(base, 404); assert.equal(remoteCalls, 0);
   await assert.rejects(reader.query("SELECT * FROM nb_v2.records"), /permission denied/);
-  console.log(JSON.stringify({ status: "ACTUAL_MEDIA_ROUTE_PGLITE_HTTP_PASS", derivedHTTP: 4, invalidQuery: 400, badBytes: 503, deniedOwner: 404, remoteCalls, sqlQueries: queries, tlsConfigurationVerified: true, nativeTLSHandshakeTested: false, originalFileUploaded: false }));
+  console.log(JSON.stringify({ status: "ACTUAL_MEDIA_ROUTE_PGLITE_HTTP_PASS", derivedHTTP: 5, conditionalHTTP: 5, invalidQuery: 400, badBytes: 503, deniedOwner: 404, remoteCalls, sqlQueries: queries, tlsConfigurationVerified: true, nativeTLSHandshakeTested: false, originalFileUploaded: false }));
 } finally {
   server?.closeAllConnections(); if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
   undo?.(); Pool.prototype.query = originalQuery; globalThis.fetch = clientFetch;

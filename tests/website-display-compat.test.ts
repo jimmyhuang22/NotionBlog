@@ -138,9 +138,13 @@ test("display media verifies bytes and requalifies after reading without any ori
   } });
   const response = await databaseDisplayResponse(f.asset.assetId, 400, { read: async () => { reads++; return f.projection; }, storage });
   assert.equal(response.status, 200); assert.deepEqual(Buffer.from(await response.arrayBuffer()), f.bytes); assert.equal(reads, 2); assert.equal(objects, 1);
+  assert.equal(response.headers.get("etag"), null);
   reads = 0;
-  const withdrawn = await databaseDisplayResponse(f.asset.assetId, null, { read: async () => ++reads === 1 ? f.projection : null, storage });
+  const ifNoneMatch = `"dm1-${f.file.sha256}"`;
+  const withdrawn = await databaseDisplayResponse(f.asset.assetId, null, { read: async () => ++reads === 1 ? f.projection : null, storage, ifNoneMatch });
   assert.equal(withdrawn.status, 404); assert.equal((await withdrawn.arrayBuffer()).byteLength, 0);
+  assert.equal(withdrawn.headers.get("cache-control"), "private, no-store");
+  assert.equal(withdrawn.headers.get("etag"), null);
   await assert.rejects(databaseDisplayResponse(f.asset.assetId, null, { read: async () => f.projection, storage: () => ({ read: async () => Buffer.from("corrupt") }) }));
 });
 

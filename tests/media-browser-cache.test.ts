@@ -93,3 +93,24 @@ test("visitor guards accept the exact image cache exception and keep API, errors
  assert.equal(hasSafeMediaCachePolicy(new Response(bytes,{headers:{"Cache-Control":"no-store","Vercel-CDN-Cache-Control":"public, max-age=3600"}}),"/api/content/status"),false);
  assert.equal(hasSafeMediaCachePolicy(new Response(null,{status:404,headers:{"Cache-Control":"private, no-store"}}),path),true);
 });
+
+test("the media guard accepts private display validators only on supported v2 image URLs", () => {
+  const path = `/media/v2/${assetId}`;
+  const headers = cacheableMediaHeaders({ ETag: `"dm1-${"a".repeat(64)}"` });
+  const unchanged = new Response(null, { status: 304, headers });
+  for (const query of ["", "?thumbnail=400", "?thumbnail=800", "?thumbnail=1600", "?thumbnail=1920"]) {
+    assert.equal(hasSafeMediaCachePolicy(new Response(bytes, { headers }), path + query), true);
+    assert.equal(hasSafeMediaCachePolicy(unchanged, path + query), true);
+  }
+  for (const other of [path + "?thumbnail=123", path + "?thumbnail=400&thumbnail=800",
+    path + "?other=1", "/api/content/status", `/media/v2/trophy/psn-trophy-${"a".repeat(64)}`]) {
+    assert.equal(hasSafeMediaCachePolicy(unchanged, other), false);
+  }
+  for (const [name, value] of [["ETag", null], ["ETag", `W/${headers.ETag}`],
+    ["CDN-Cache-Control", null], ["Vercel-CDN-Cache-Control", "public, max-age=3600"]] as const) {
+    const invalid = new Headers(headers);
+    if (value === null) invalid.delete(name);
+    else invalid.set(name, value);
+    assert.equal(hasSafeMediaCachePolicy(new Response(null, { status: 304, headers: invalid }), path), false);
+  }
+});
