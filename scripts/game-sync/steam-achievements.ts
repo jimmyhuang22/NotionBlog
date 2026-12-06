@@ -10,6 +10,7 @@ import { createTrophyIconCollector } from "./trophy-icons.ts";
 export const maxSteamAchievementSnapshotBytes = 24 * 1024 * 1024;
 const steamHosts = new Set(["steamcdn-a.akamaihd.net", "cdn.akamai.steamstatic.com",
   "cdn.cloudflare.steamstatic.com", "cdn.fastly.steamstatic.com"]);
+const steamCommunityAssetsHost = "shared.fastly.steamstatic.com";
 
 function hash(value: string) {
   return createHash("sha256").update(value).digest("hex");
@@ -156,9 +157,15 @@ export async function collectSteamAchievements(apiKey: string, steamId: string, 
   if (!definitions.size || states.size !== definitions.size || [...rates.keys()].some(id => !definitions.has(id))) {
     throw new GameSyncError("STEAM_ACHIEVEMENTS_INCOMPLETE");
   }
-  const iconPath = new RegExp(`^/steamcommunity/public/images/apps/${appid}/[a-f0-9]{40}\\.(jpg|png)$`, "i");
+  const filename = "([a-z0-9_-]{1,128}\\.(?:jpg|png))";
+  const legacyIconPath = new RegExp(`^/steamcommunity/public/images/apps/${appid}/${filename}$`, "i");
+  const communityIconPrefix = `/community_assets/images/apps/${appid}/`;
+  const communityIconPath = new RegExp(`^${communityIconPrefix}${filename}$`, "i");
+  const allowedIcon = (url: URL) => !url.search && !url.hash && (url.hostname === steamCommunityAssetsHost
+    ? communityIconPath.test(url.pathname)
+    : steamHosts.has(url.hostname) && legacyIconPath.test(url.pathname));
   const readIcon = createTrophyIconCollector("steam", 8 * 1024 * 1024, "STEAM_ACHIEVEMENT_ICON_BUDGET",
-    url => steamHosts.has(url.hostname) && iconPath.test(url.pathname) && !url.search && !url.hash, request);
+    allowedIcon, request);
 
   const rows = [...definitions].map(([sourceId, definition]) => {
     const state = states.get(sourceId);
@@ -178,7 +185,16 @@ export async function collectSteamAchievements(apiKey: string, steamId: string, 
   });
   const trophies = [];
   for (const { iconUrl, ...row } of rows) {
-    const icon = typeof iconUrl === "string" ? await readIcon(iconUrl, setId, row.id) : null;
+    const url = typeof iconUrl === "string" ? URL.parse(iconUrl) : null;
+    let icon = null;
+    if (url?.protocol === "https:" && !url.port && !url.username && !url.password && allowedIcon(url)) {
+      icon = await readIcon(url.href, setId, row.id);
+      const legacyFile = legacyIconPath.exec(url.pathname)?.[1];
+      if (!icon && legacyFile) {
+        const currentUrl = `https://${steamCommunityAssetsHost}${communityIconPrefix}${legacyFile}`;
+        icon = await readIcon(currentUrl, setId, row.id);
+      }
+    }
     trophies.push({ ...row, icon });
   }
   return { version: 1, observedAt, owner, set: { id: setId, gameId, trophies } };
