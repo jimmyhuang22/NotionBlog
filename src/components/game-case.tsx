@@ -15,23 +15,27 @@ import { useImageFailure } from "./use-image-failure";
  * `frame` the picture is shown through a window (a printed front's cover, or a whole square picture), over a blurred
  * copy of that same window enlarged to fill the case.
  */
-function CaseImage({ image, width, className, backdrop = false, frame, onLost }: {
-  image: ImageAsset; width: 400 | 800; className?: string; backdrop?: boolean; frame?: CSSProperties; onLost?: () => void;
+export type CaseImagePriority = "high" | "eager" | "lazy";
+
+function CaseImage({ image, width, className, backdrop = false, frame, priority = "lazy", onLost }: {
+  image: ImageAsset; width: 400 | 800; className?: string; backdrop?: boolean; frame?: CSSProperties; priority?: CaseImagePriority; onLost?: () => void;
 }) {
   const fade = useFadeIn();
   const { src, failed, lost } = useImageFailure(imagePreviewSrc(image, width), image.src, fade);
   useEffect(() => { if (failed) onLost?.(); }, [failed, onLost]);
   if (failed) return null;
-  const picture = <img ref={fade} className={className} src={src} alt="" loading="lazy" decoding="async" onError={lost} />;
+  const loading = priority === "lazy" ? "lazy" : "eager";
+  const fetchPriority = priority === "high" ? "high" : undefined;
+  const picture = <img ref={fade} className={className} src={src} alt="" loading={loading} fetchPriority={fetchPriority} decoding="async" onError={lost} />;
   if (frame) {
     return (
       <>
-        <span className="game-case__window game-case__window--ground" style={frame} aria-hidden="true"><img src={src} alt="" loading="lazy" decoding="async" /></span>
+        <span className="game-case__window game-case__window--ground" style={frame} aria-hidden="true"><img src={src} alt="" loading={loading} decoding="async" /></span>
         <span className="game-case__window" style={frame}>{picture}</span>
       </>
     );
   }
-  return backdrop ? <><img className="game-case__backdrop" src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" />{picture}</> : picture;
+  return backdrop ? <><img className="game-case__backdrop" src={src} alt="" aria-hidden="true" loading={loading} decoding="async" />{picture}</> : picture;
 }
 
 /**
@@ -58,12 +62,12 @@ function frameOf(box: ImageAsset, layout: Game["boxArtLayout"]): { style: CSSPro
  * the 11-23 way, cut 45 to 65 per cent of its width, so most titles lost both ends. The name is under the case
  * already; it is written inside only when there is no cover at all.
  */
-function WideArt({ game, width }: { game: Game; width: 400 | 800 }) {
+function WideArt({ game, width, priority }: { game: Game; width: 400 | 800; priority: CaseImagePriority }) {
   const [lost, setLost] = useState(false);
   const cover = game.cover;
   return (
     <span className="game-case__art game-case__art--wide">
-      {cover && !lost ? <CaseImage key={cover.src} image={cover} width={width} backdrop onLost={() => setLost(true)} />
+      {cover && !lost ? <CaseImage key={cover.src} image={cover} width={width} backdrop priority={priority} onLost={() => setLost(true)} />
         : <span className="game-case__wide-title">{game.title}</span>}
     </span>
   );
@@ -75,10 +79,10 @@ function WideArt({ game, width }: { game: Game; width: 400 | 800 }) {
  * front's cover and a near-square picture go through a window instead (2026-11-25): filled when the shapes are close,
  * whole over a blurred copy when they are not, and from the 800 preview when the window is a small part of the photo.
  */
-function Art({ game, width }: { game: Game; width: 400 | 800 }) {
+function Art({ game, width, priority }: { game: Game; width: 400 | 800; priority: CaseImagePriority }) {
   const [lost, setLost] = useState(false);
   const box = game.boxArt;
-  if (!box || lost) return <WideArt game={game} width={width} />;
+  if (!box || lost) return <WideArt game={game} width={width} priority={priority} />;
   const layout = game.boxArtLayout;
   const frame = frameOf(box, layout);
   if (frame) {
@@ -86,14 +90,14 @@ function Art({ game, width }: { game: Game; width: 400 | 800 }) {
     const size = frame.share < 0.75 ? 800 : width;
     return (
       <span className="game-case__art game-case__art--framed" data-printed-switch-mark={(layout?.mode === "retail" && layout.printedSwitchMark) || undefined}>
-        <CaseImage key={box.src} image={box} width={size} frame={frame.style} onLost={() => setLost(true)} />
+        <CaseImage key={box.src} image={box} width={size} frame={frame.style} priority={priority} onLost={() => setLost(true)} />
       </span>
     );
   }
   const position = game.boxArtPosition === "top" || game.boxArtPosition === "bottom" ? game.boxArtPosition : undefined;
   return (
     <span className="game-case__art" data-position={layout ? undefined : position} data-fit={layout?.mode}>
-      <CaseImage key={box.src} image={box} width={width} onLost={() => setLost(true)} />
+      <CaseImage key={box.src} image={box} width={width} priority={priority} onLost={() => setLost(true)} />
     </span>
   );
 }
@@ -130,7 +134,7 @@ function CaseTop({ face, status }: { face: GameCaseFace; status: ReactNode }) {
  * (top right corner of the art on Switch and 3DS); the upright original
  * art below, the time played in its lower left corner. Decorative inside its link, which carries the title.
  */
-export function GameCase({ game, overlay }: { game: Game; overlay?: ReactNode }) {
+export function GameCase({ game, overlay, priority = "lazy" }: { game: Game; overlay?: ReactNode; priority?: CaseImagePriority }) {
   const caseFace = gameCaseFace(game);
   const model = game.boxArtLayout?.playStationModel;
   const face = caseFace.look === "ps" && game.boxArt && model
@@ -144,7 +148,7 @@ export function GameCase({ game, overlay }: { game: Game; overlay?: ReactNode })
         <span className="game-case__insert">
           <CaseTop face={face} status={status} />
           {/* The 400 preview everywhere: the recent row's cases are no taller than the wall's since the rail (2026-11-24). */}
-          <Art game={game} width={400} />
+          <Art game={game} width={400} priority={priority} />
           {time ? <span className="game-case__time"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.2" /><path d="M8 4.6V8l2.3 1.5" /></svg>{time}</span> : null}
           {/* Drawn over the window itself, edge to edge whatever the case's rims (the games wall's hover name). */}
           {overlay}

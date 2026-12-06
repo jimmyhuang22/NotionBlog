@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { ImageAsset } from "../contracts/content.ts";
-import { gameDetailArtwork, imagePreviewSrc } from "../src/lib/content/image-preview.ts";
+import { gameDetailArtwork, gameDetailArtworkForViewport, imagePreviewSrc } from "../src/lib/content/image-preview.ts";
 
 const assetId = `a1.${"1a".repeat(32)}`;
 function image(src: string): ImageAsset {
@@ -67,6 +67,9 @@ test("game detail adds a desktop 1920 request for wide originals on the website 
   const cover = { ...image(`/media/v2/${assetId}`), width: 3840, height: 2160 };
   const display = { ...cover, delivery: { mode: "display-only" as const, maxWidth: 1600, maxHeight: 900 } };
   assert.deepEqual(gameDetailArtwork(display), { standard: `${cover.src}?thumbnail=1600`, desktop: `${cover.src}?thumbnail=1920` });
+  assert.equal(gameDetailArtworkForViewport(display, true), `${cover.src}?thumbnail=1920`);
+  assert.equal(gameDetailArtworkForViewport(display, false), `${cover.src}?thumbnail=1600`);
+  assert.equal(gameDetailArtworkForViewport(cover, true), `${cover.src}?thumbnail=1600`);
   assert.equal(gameDetailArtwork({ ...display, width: 1232 }).desktop, null);
   assert.equal(gameDetailArtwork({ ...display, width: 1600 }).desktop, null);
   assert.equal(gameDetailArtwork(cover).desktop, null);

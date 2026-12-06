@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { ImageAsset, Page } from "../../contracts/content.ts";
-import { imagePreviewSrc } from "../lib/content/image-preview.ts";
+import { gameDetailArtworkForViewport, gameDetailDesktopMedia, imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { dateParts, rangeLabel, ratingLabel } from "../lib/format.ts";
 import { runsBy } from "../lib/runs.ts";
 import { cardParts, cardTimeLabel, coverBadge, gameCaseFace, gamePlatformCategories, gameYearFacts, itemDate, knownStatusLabel, platformChips, workSentence, type GamePlatformIcon, type LibraryItem, type LibraryOrder } from "../lib/library.ts";
@@ -82,18 +82,24 @@ function withinYear(label: string | null, year: string | null): string | null {
  * pointer has to rest on the card briefly, so sweeping across a row does not read every work in it.
  */
 /** Starts reading a detail page's large cover as soon as its card is pressed; the browser keeps it for the page. */
-function warmCover(image: ImageAsset | null) {
-  if (image) new Image().src = imagePreviewSrc(image, 800);
+function warmCover(image: ImageAsset | null, kind: LibraryItem["kind"]) {
+  if (!image) return;
+  if (kind === "game") {
+    const isDesktop = typeof window !== "undefined" && window.matchMedia(gameDetailDesktopMedia).matches;
+    new Image().src = gameDetailArtworkForViewport(image, isDesktop);
+    return;
+  }
+  new Image().src = imagePreviewSrc(image, 800);
 }
 
-function WorkLink({ href, className, cover, style, children }: { href: string; className: string; cover: ImageAsset | null; style?: CSSProperties; children: ReactNode }) {
+function WorkLink({ href, className, cover, kind, style, children }: { href: string; className: string; cover: ImageAsset | null; kind: LibraryItem["kind"]; style?: CSSProperties; children: ReactNode }) {
   const [intent, setIntent] = useState(false);
   const resting = useRef<ReturnType<typeof setTimeout> | null>(null);
   const show = () => setIntent(true);
   const rest = () => { if (!intent) resting.current = setTimeout(show, 120); };
   const leave = () => { if (resting.current) clearTimeout(resting.current); resting.current = null; };
   useEffect(() => leave, []);
-  return <Link href={href} prefetch={intent ? null : false} className={className} style={style} onPointerEnter={rest} onPointerLeave={leave} onFocus={show} onTouchStart={show} onPointerDown={() => warmCover(cover)}>{children}</Link>;
+  return <Link href={href} prefetch={intent ? null : false} className={className} style={style} onPointerEnter={rest} onPointerLeave={leave} onFocus={show} onTouchStart={show} onPointerDown={() => warmCover(cover, kind)}>{children}</Link>;
 }
 
 /**
@@ -101,30 +107,59 @@ function WorkLink({ href, className, cover, style, children }: { href: string; c
  * while its games scroll by, filling from the bottom as the year is read; the line beside fills as far as the reader
  * has come. Measured from the page on scroll, nothing moving by itself.
  */
-function useYearRings(line: { current: HTMLDivElement | null }) {
+function useYearRings(line: { current: HTMLDivElement | null }, structureKey: string) {
   useEffect(() => {
     const element = line.current;
     if (!element) return;
     let frame = 0;
+    const spine = element.querySelector<HTMLElement>(".game-line__spine i");
+    const spineHost = spine?.parentElement ?? null;
+    const entries = [...element.querySelectorAll<HTMLElement>(".game-year")].map(year => ({
+      year,
+      number: year.querySelector<HTMLElement>(".game-year__num"),
+      fill: "",
+      read: year.hasAttribute("data-read"),
+      now: year.hasAttribute("data-now"),
+    }));
+    let lastScale = "";
     const measure = () => {
       frame = 0;
+      // On phones or single-run walls the spine is hidden and year numbers are solid ink: skip layout reads.
+      if (!spine || !spineHost || spineHost.offsetParent === null) return;
       const anchor = window.innerHeight * 0.42;
       const box = element.getBoundingClientRect();
       // Written on the drawn line and on each year's number only, never on a box that holds the cases: a value set on
       // the whole list made every case's style be worked out again on every frame of a scroll (measured live, 2026-11-25).
-      const spine = element.querySelector<HTMLElement>(".game-line__spine i");
-      if (spine) spine.style.transform = `scaleY(${(Math.max(0, Math.min(box.height, anchor - box.top)) / Math.max(1, box.height)).toFixed(4)})`;
-      let now: Element | null = null;
-      for (const year of element.querySelectorAll<HTMLElement>(".game-year")) {
-        const part = year.getBoundingClientRect();
-        const read = Math.max(0, Math.min(1, (anchor - part.top) / Math.max(1, part.height)));
-        const number = year.querySelector<HTMLElement>(".game-year__num");
-        const fill = read.toFixed(3);
-        if (number && number.style.getPropertyValue("--fill") !== fill) number.style.setProperty("--fill", fill);
-        year.toggleAttribute("data-read", read >= 1);
-        if (read > 0 && read < 1) now = year;
+      const scale = (Math.max(0, Math.min(box.height, anchor - box.top)) / Math.max(1, box.height)).toFixed(4);
+      if (scale !== lastScale) {
+        spine.style.transform = `scaleY(${scale})`;
+        lastScale = scale;
       }
-      for (const year of element.querySelectorAll(".game-year")) year.toggleAttribute("data-now", year === now);
+      let nowIndex = -1;
+      for (let index = 0; index < entries.length; index++) {
+        const entry = entries[index]!;
+        const part = entry.year.getBoundingClientRect();
+        const read = Math.max(0, Math.min(1, (anchor - part.top) / Math.max(1, part.height)));
+        const fill = read.toFixed(3);
+        if (entry.number && entry.fill !== fill) {
+          entry.number.style.setProperty("--fill", fill);
+          entry.fill = fill;
+        }
+        const isRead = read >= 1;
+        if (entry.read !== isRead) {
+          entry.year.toggleAttribute("data-read", isRead);
+          entry.read = isRead;
+        }
+        if (read > 0 && read < 1) nowIndex = index;
+      }
+      for (let index = 0; index < entries.length; index++) {
+        const entry = entries[index]!;
+        const isNow = index === nowIndex;
+        if (entry.now !== isNow) {
+          entry.year.toggleAttribute("data-now", isNow);
+          entry.now = isNow;
+        }
+      }
     };
     const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
     measure();
@@ -133,7 +168,7 @@ function useYearRings(line: { current: HTMLDivElement | null }) {
     const grown = new ResizeObserver(soon);
     grown.observe(element);
     return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", soon); window.removeEventListener("resize", soon); grown.disconnect(); };
-  }, [line]);
+  }, [line, structureKey]);
 }
 
 /**
@@ -155,7 +190,10 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
   itemClass: (item: LibraryItem) => string; itemStyle: (item: LibraryItem) => CSSProperties;
 }) {
   const line = useRef<HTMLDivElement>(null);
-  useYearRings(line);
+  const structureKey = groups.map(group => `${group.key}:${group.items[0]?.id ?? ""}:${group.items.length}`).join("|");
+  useYearRings(line, structureKey);
+  // Load the first visible row of cases eagerly instead of waiting for intersection.
+  const eagerIds = new Set(groups[0]?.items.slice(0, 6).map(item => item.id) ?? []);
   // A list that replaces another plays the change once, as it lands (乙, 2026-11-25).
   useLayoutEffect(() => {
     if (arriving && line.current) playWall(line.current);
@@ -165,8 +203,8 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
     if (item.kind !== "game") return null;
     const ratio = gameCaseFace(item).ratio;
     return (
-      <WorkLink key={item.id} href={item.href} cover={item.cover} className={itemClass(item)} style={{ ...itemStyle(item), "--case-ratio": ratio } as CSSProperties}>
-        <GameCase game={item} overlay={<span className="game-case__name" aria-hidden="true">{item.title}</span>} />
+      <WorkLink key={item.id} href={item.href} cover={item.cover} kind="game" className={itemClass(item)} style={{ ...itemStyle(item), "--case-ratio": ratio } as CSSProperties}>
+        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} overlay={<span className="game-case__name" aria-hidden="true">{item.title}</span>} />
         <span className="library__name">
           <span className="library__title">{item.title}</span>
           <CaseLine game={item} />
@@ -180,8 +218,8 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
     const face = gameCaseFace(item);
     const time = cardTimeLabel(item.playedTime);
     return (
-      <WorkLink key={item.id} href={item.href} cover={item.cover} className={`${itemClass(item)} game-feature`} style={{ ...itemStyle(item), "--case-ratio": face.ratio } as CSSProperties}>
-        <GameCase game={item} />
+      <WorkLink key={item.id} href={item.href} cover={item.cover} kind="game" className={`${itemClass(item)} game-feature`} style={{ ...itemStyle(item), "--case-ratio": face.ratio } as CSSProperties}>
+        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} />
         <span className="game-feature__text">
           {face.status ? <span className={item.status === "platinumed" ? "game-feature__badge game-feature__badge--platinum" : "game-feature__badge"}>{face.status}</span> : null}
           <span className="game-feature__title">{item.title}</span>
@@ -300,7 +338,7 @@ export function LibraryGrid({ kind, status, platform = null, year = null, order 
           {group.label ? <h2 className="section-title">{group.label}</h2> : null}
           <div className={`library__grid library__grid--${kind}`}>
             {group.items.map(item => (
-              <WorkLink key={item.id} href={item.href} cover={item.cover}
+              <WorkLink key={item.id} href={item.href} cover={item.cover} kind={kind}
                 className={appended.has(item.id) ? "library__item is-appended" : arriving && firstRows.has(item.id) ? "library__item is-arriving" : "library__item"}
                 style={arriving && firstRows.has(item.id) ? arrivalStyle(firstRows.get(item.id)!) : undefined}>
                 <span className="library__cover">
