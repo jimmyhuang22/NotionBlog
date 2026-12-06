@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
-import { earnedByMonth, earnedPlatinum, gradeLabel, missingTrophies, rarestEarned, rarityTier, recentEarned, setPlatinum, trophyDay, trophySpan, type Trophy, type TrophySet } from "../lib/game-trophies.ts";
+import { earnedByMonth, earnedGradeCounts, earnedPlatinum, gradeLabel, missingTrophies, rarestEarned, rarityTier, recentEarned, setPlatinum, sortEarnedByRarity, trophyDay, trophySpan, type FilterableTrophyGrade, type Trophy, type TrophySet } from "../lib/game-trophies.ts";
 import { PlatinumCup, TrophyPlatform } from "./trophy-marks";
 
 const RECENT = 6;
@@ -77,7 +77,19 @@ export function TrophySetBody({ set, spanInStrip = false }: { set: TrophySet; sp
   // The cards are not repeated in the recent list just under them; the full list still has every one (甲, 2026-11-23).
   const recent = earned.filter(trophy => !rare.includes(trophy)).slice(0, RECENT);
   const [open, setOpen] = useState<"none" | "all" | "missing">("none");
-  const toggle = (which: "all" | "missing") => setOpen(current => current === which ? "none" : which);
+  const [grade, setGrade] = useState<"all" | FilterableTrophyGrade>("all");
+  const [sort, setSort] = useState<"date" | "rarity">("date");
+  const toggle = (which: "all" | "missing") => {
+    setOpen(current => {
+      const next = current === which ? "none" : which;
+      if (next !== "all") { setGrade("all"); setSort("date"); }
+      return next;
+    });
+  };
+  const gradeCounts = earnedGradeCounts(rest);
+  const filtered = grade === "all" ? rest : rest.filter(trophy => trophy.grade === grade);
+  const filteredEarned = grade === "all" ? earned : earned.filter(trophy => trophy.grade === grade);
+  const canSortRarity = filteredEarned.some(trophy => trophy.rarityPercent !== null);
   return (
     <>
       {spanInStrip ? null : <TrophySpan trophies={trophies} />}
@@ -111,8 +123,26 @@ export function TrophySetBody({ set, spanInStrip = false }: { set: TrophySet; sp
       ) : null}
       {open === "all" ? (
         <>
-          <h3 className="game-trophies__sub">拿到的 {earned.length} 个</h3>
-          {earnedByMonth(rest).map(group => (
+          <div className="game-trophies__bar">
+            {gradeCounts.length > 1 ? (
+              <div className="game-trophies__grades" role="group" aria-label="按杯型筛选">
+                <button type="button" aria-pressed={grade === "all"} onClick={() => setGrade("all")}>全部 {earned.length}</button>
+                {gradeCounts.map(entry => (
+                  <button key={entry.grade} type="button" aria-pressed={grade === entry.grade} onClick={() => setGrade(entry.grade)}>
+                    <span className={`game-trophy__grade game-trophy__grade--${entry.grade}`}>{gradeLabel[entry.grade]} {entry.count}</span>
+                  </button>
+                ))}
+              </div>
+            ) : <h3 className="game-trophies__sub">拿到的 {earned.length} 个</h3>}
+            {canSortRarity ? (
+              <button type="button" className="game-trophies__sort" onClick={() => setSort(current => current === "date" ? "rarity" : "date")}>
+                {sort === "date" ? "按时间 ⇅" : "按稀有度 ⇅"}
+              </button>
+            ) : null}
+          </div>
+          {sort === "rarity" ? (
+            <ul className="game-trophies__list">{sortEarnedByRarity(filtered).map(trophy => <Row key={trophy.id} trophy={trophy} />)}</ul>
+          ) : earnedByMonth(filtered).map(group => (
             <section key={group.key} className="game-trophies__month" aria-label={group.label}>
               <h4>{group.label}<small>{group.trophies.length} 个</small></h4>
               <ul className="game-trophies__list">{group.trophies.map(trophy => <Row key={trophy.id} trophy={trophy} withYear={group.key === "undated"} />)}</ul>
