@@ -1,0 +1,649 @@
+/* Games list (stage, year rings, case wall) and game detail (key art, dates, trophies). */
+
+/*
+ * Games (the owner's pick 乙 of 2026-11-19, "全幅主视觉", after the PlayStation Store and Apple TV). Every game's cover
+ * is wide key art, so it runs the width of the page unblurred, darkened behind the words, and fades into the page
+ * through a mask, so the skin's own ground (paper, stripes, grid) shows below it. The title and platforms stand on
+ * the art above the fade. A dark ground sits under the art, so the words stay readable if the art does not arrive.
+ * Below, the side column and the write-up, as on a film's page.
+ */
+.game-band { position: relative; color: #f4f1ea; }
+.game-band::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 10, 14, 0.72), rgba(8, 10, 14, 0.38) 16%, rgba(8, 10, 14, 0) 34%, rgba(8, 10, 14, 0.5) 72%), var(--game-band-art, var(--art)) center 8% / cover, #15171c; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
+/* Matches the responsive preload on the game detail route. */
+@media (min-width: 1024px) { .game-band { --game-band-art: var(--art-desktop, var(--art)); } }
+.game-band--plain { color: var(--ink); }
+.game-band--plain::before { content: none; }
+.game-band--plain .game-band__in { min-height: 0; padding-bottom: 36px; }
+/* Loading shape for a game detail page: keeps the real band's height and dark fading ground so cards do not jump. */
+.game-band--loading::before { background: linear-gradient(180deg, rgba(8, 10, 14, 0.52), rgba(8, 10, 14, 0.34)), #1c1f26; }
+.game-band--loading .skeleton { display: block; background: rgba(255, 255, 255, 0.14); }
+.game-band--loading .work-loading__title { width: min(420px, 70%); margin: 0; }
+.game-loading__chip { width: 72px; height: 26px; border-radius: var(--radius-xs); }
+.game-loading__head { width: 92px; height: 20px; margin-bottom: 18px; }
+.work-game.work-loading .game-card > .work-loading__line:last-child { margin-bottom: 0; }
+/* Taller since 2026-11-19 (the owner's pick 丙): a wide crop had cut the logo at the top of art such as Overwatch 2's. */
+.game-band__in { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: clamp(340px, 46vw, 620px); padding-bottom: clamp(64px, 9vw, 120px); }
+.game-band .crumbs, .game-band .crumbs [aria-current] { color: inherit; }
+.game-band .crumbs { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 14px rgba(0, 0, 0, 0.5); }
+.game-band--plain .crumbs { text-shadow: none; }
+.game-band__text { max-width: 980px; width: 100%; margin: auto auto 0; }
+.game-band__title { margin: 0; font-family: var(--font-hand); font-size: clamp(30px, 4vw, 46px); font-weight: 400; line-height: 1.15; color: inherit; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); overflow-wrap: anywhere; }
+.game-band--plain .game-band__title { text-shadow: none; }
+.game-band__platforms { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+.game-band__platforms .platform-chip { padding: 2px 9px; font-size: var(--text-sm); }
+/* The story on the art (2026-11-24): two lines on a dark frosted ground, so it reads on bright art too; opens in place. */
+.game-intro { max-width: 600px; margin-top: 12px; }
+.game-intro__text { padding: 10px 14px; border-radius: var(--radius-md); background: rgba(10, 12, 16, 0.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-size: var(--text-sm); line-height: 1.75; color: #f4f1ea; white-space: pre-line; }
+.game-intro__body p { margin: 0; }
+.game-intro__body p + p { margin-top: 6px; }
+.game-intro__body--clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.game-intro__body--clamp p { display: inline; }
+.game-intro__body--clamp p + p { margin-top: 0; }
+.game-intro__body--clamp p + p::before { content: " "; }
+.game-intro__more { margin: 6px 0 0 14px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-sm); color: inherit; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); cursor: pointer; }
+.game-band--plain .game-intro__text { background: var(--soft); color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.game-band--plain .game-intro__more { text-shadow: none; }
+/*
+ * Below the art, cards (甲, 2026-11-24): the record column on the left, the days and the write-up beside it. Every card
+ * has the same head, a quiet title over a hairline, so the page reads as one set of things.
+ */
+.work-game { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; max-width: 980px; margin: -48px auto 0; position: relative; z-index: 1; align-items: start; }
+/* One track no wider than the column, so a long unbreakable line inside a card (the recording's title) cannot widen it. */
+.work-game__side, .work-game__main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; min-width: 0; }
+.game-card { padding: 22px 24px; border-radius: var(--radius-lg); }
+.game-card__title, .game-panel__title { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); font-family: var(--font-hand); font-size: var(--text-lg); font-weight: 400; line-height: 1.3; color: var(--ink); }
+.game-record__facts { margin: 0; font-size: var(--text-sm); }
+.game-record__facts dd { margin: 0; }
+.game-record__state { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.game-record__state .work__rating { font-size: var(--text-md); color: var(--ink); }
+.work-game__unrated { color: var(--muted); }
+.work-game__state { display: inline-block; padding: 1px 12px; border-radius: 999px; background: var(--ink); font-size: var(--text-xs); color: var(--bg); white-space: nowrap; }
+.work-game__state--playing { background: var(--accent); color: var(--card); }
+.work-game__state--platinumed { background: linear-gradient(135deg, var(--platinum-light), var(--platinum-deep)); color: #1a1d24; }
+.work-game__state--wishlist { background: var(--soft); color: var(--ink); }
+.game-record__time { margin-top: 12px; }
+.game-record__time dd { display: flex; align-items: baseline; gap: 8px; }
+.game-record__time b { font-size: var(--text-2xl); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.game-record__time small { font-size: var(--text-xs); color: var(--muted); }
+.game-record__none { color: var(--muted); }
+.game-record__trophies { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--rule); }
+.game-record__sub { margin: 0 0 10px; font-size: var(--text-xs); font-weight: 400; color: var(--muted); }
+.game-about__facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; margin: 0; font-size: var(--text-sm); }
+.game-about__facts dt { color: var(--muted); }
+.game-about__facts dd { margin: 0; color: var(--ink); }
+.game-about__facts .reading__tags { display: flex; flex-wrap: wrap; gap: 4px; }
+/* The recording: as on the works page when it is one of the owner's works, else a plain way out to Bilibili. */
+.game-video .works-card { width: 100%; }
+.game-video .works-card--wide .works-card__title { display: -webkit-box; white-space: normal; }
+.game-video__link { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; }
+.game-video__link:hover { border-color: var(--muted); }
+.game-video__link span { display: flex; flex-direction: column; min-width: 0; }
+.game-video__link b { font-weight: 600; font-size: var(--text-sm); }
+.game-video__link small { overflow: hidden; font-size: var(--text-xs); color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+/*
+ * The days in a strip across the main column (2026-11-21): a dot for each, the owner's own filled, a line to the next
+ * with how long it was standing on the line. Each date leads with its year in large type, the day under it (乙,
+ * 2026-11-22); no piece of a date breaks inside itself. When the main column is too narrow for four dates side by side
+ * (a phone, or a window under about 800), the strip stands upright, the year and the day on one line.
+ */
+.game-dates { display: grid; grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); line-height: 1.5; }
+.game-dates li { position: relative; padding: 28px 4px 0; text-align: center; }
+.game-dates li::before { content: ""; position: absolute; top: 2px; left: 50%; translate: -50% 0; z-index: 1; box-sizing: border-box; width: 12px; height: 12px; border: 2px solid var(--ink); border-radius: 50%; background: var(--card); }
+.game-dates li.game-dates__own::before { background: var(--ink); }
+.game-dates li:not(:last-child)::after { content: ""; position: absolute; top: 7px; left: calc(50% + 10px); right: calc(-50% + 10px); height: 2px; background: var(--rule); }
+.game-dates b { display: block; font-size: var(--text-xs); font-weight: 400; color: var(--muted); }
+.game-dates__when { display: block; }
+.game-dates__year { display: block; margin: 2px 0 1px; font-family: var(--font-hand); font-size: var(--text-3xl); font-weight: 400; line-height: 1.15; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Two years break after the dash when the column is narrow, never inside a year. */
+.game-dates__year--span { font-size: var(--text-2xl); white-space: normal; }
+/* The same year as the date before: still there, so every column reads alone, but quieter. */
+.game-dates__year--again { color: var(--muted); }
+.game-dates__days { display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
+.game-dates__piece { white-space: nowrap; }
+.game-dates__none { display: block; margin-top: 4px; color: var(--muted); }
+.game-dates small { display: block; margin-top: 2px; font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.game-dates em { position: absolute; top: 0; left: 100%; z-index: 2; padding: 0 6px; transform: translateX(-50%); font-size: var(--text-xs); font-style: normal; line-height: 16px; color: var(--muted); background: var(--card); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* All dates in one year (甲, 2026-11-23): the year once above the strip, the days in the large type instead. */
+.game-dates__one-year { margin: 0 0 14px; text-align: center; font-family: var(--font-hand); font-size: var(--text-xl); line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; }
+.game-dates--one-year .game-dates__days { margin-top: 2px; font-family: var(--font-hand); font-size: var(--text-lg); line-height: 1.3; }
+@container game-main (max-width: 519px) {
+  .game-dates { grid-template-columns: minmax(0, 1fr); }
+  .game-dates li { padding: 0 0 14px 24px; text-align: left; }
+  .game-dates li:last-child { padding-bottom: 0; }
+  .game-dates li::before { top: 4px; left: 0; translate: none; }
+  .game-dates__one-year { text-align: left; }
+  .game-dates li:not(:last-child)::after { top: 20px; bottom: 4px; left: 5px; right: auto; width: 2px; height: auto; }
+  .game-dates__when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-top: 2px; }
+  .game-dates__year { margin: 0; font-size: var(--text-xl); }
+  .game-dates__year--span { font-size: var(--text-lg); }
+  .game-dates em { position: static; display: block; margin-top: 4px; padding: 0; transform: none; background: none; }
+  .game-dates em::before { content: "↓ " / ""; }
+}
+/* The days' card is what the strip measures: under about 520 it stands upright. */
+.game-card--dates { container: game-main / inline-size; padding-top: 26px; padding-bottom: 24px; }
+/* The record column stays in view beside a long trophy list (甲, 2026-11-23); only where the window is tall enough to hold all of it. */
+@media (min-width: 900px) and (min-height: 700px) { .work-game__side { position: sticky; top: calc(var(--header-h, 0px) + 20px); } }
+.work-game__main .work__neighbours, .work-game__main .work__neighbours-pending { margin-top: 20px; }
+/* A game's neighbours carry its wide art. */
+.work__neighbours--wide a { grid-template-columns: 72px minmax(0, 1fr); }
+.work__neighbours--wide .pager__next { grid-template-columns: minmax(0, 1fr) 72px; }
+.work__neighbours--wide .work__neighbour-poster .cover { width: 72px; aspect-ratio: 16 / 9; object-fit: cover; }
+/*
+ * A game's neighbours at the screen's edges (乙, 2026-11-22): a half-round handle on each side, middle of the screen,
+ * that opens into a small card with the art, the name and the date under a pointer or the keyboard's focus. Only where
+ * there is a pointer to hover and room beside the 980 column; there they take the place of the cards at the foot of
+ * the page (2026-11-23), which stay everywhere else.
+ */
+.work__edges { display: none; }
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+  .work__edges { display: block; }
+  .work-game__main .work__neighbours, .work-game__main .work__neighbours-pending { display: none; }
+  .work__edge { position: fixed; top: 50%; z-index: 15; display: flex; align-items: center; gap: 10px; height: 88px; max-width: 46px; padding: 0 12px; overflow: hidden; translate: 0 -50%; border-radius: 0 44px 44px 0; background: var(--card); box-shadow: var(--shadow), 0 0 0 1px var(--rule); color: var(--ink); text-decoration: none; transition: max-width 0.25s cubic-bezier(0.3, 0.8, 0.3, 1), box-shadow 0.2s; }
+  .work__edge--prev { left: 0; }
+  .work__edge--next { right: 0; flex-direction: row-reverse; border-radius: 44px 0 0 44px; }
+  .work__edge:is(:hover, :focus-visible) { max-width: 400px; box-shadow: var(--shadow-lift), 0 0 0 1px var(--rule); }
+  .work__edge-arrow { flex: none; width: 22px; font-size: var(--text-xl); line-height: 1; text-align: center; color: var(--muted); }
+  .work__edge-body { display: flex; align-items: center; gap: 12px; width: 300px; flex: none; opacity: 0; transition: opacity 0.2s; }
+  .work__edge:is(:hover, :focus-visible) .work__edge-body { opacity: 1; }
+  .work__edge--next .work__edge-body { flex-direction: row-reverse; text-align: right; }
+  .work__edge-cover { flex: none; width: 104px; }
+  .work__edge-cover .cover { width: 104px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-xs); box-shadow: none; }
+  .work__edge-cover .cover--empty span { display: none; }
+  .work__edge-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+  .work__edge-text b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-family: var(--font-hand); font-size: var(--text-md); font-weight: 400; color: var(--ink); }
+  .work__edge-text small { font-size: var(--text-xs); color: var(--muted); }
+  .work__edge kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: var(--radius-xs); font: 600 var(--text-xs) / 1 var(--font-sans); color: var(--muted); background: var(--bg); }
+}
+@media (prefers-reduced-motion: reduce) { .work__edge, .work__edge-body { transition: none; } }
+@media (max-width: 640px) {
+  .game-band__in { min-height: 340px; padding-bottom: 56px; }
+  .game-band--plain .game-band__in { min-height: 0; padding-bottom: 28px; }
+  .game-band__title { font-size: var(--text-2xl); }
+  .work-game { display: flex; flex-direction: column; align-items: stretch; gap: 16px; margin-top: -28px; }
+  .work-game__side, .work-game__main { display: contents; }
+  .game-record { order: 1; }
+  .game-card--dates { order: 2; }
+  .game-panel { order: 3; }
+  .game-about { order: 4; }
+  .game-video { order: 5; }
+  .work-game__main .work__neighbours, .work-game__main .work__neighbours-pending { order: 6; margin-top: 4px; }
+  .game-intro__body--clamp { -webkit-line-clamp: 3; }
+  .game-card { padding: 20px; }
+}
+
+/* A game's trophies (layout 乙, 2026-11-20): a summary in the side column, then a section under the write-up. */
+:root { --platinum-light: #d6dae2; --platinum-deep: #8a92a4; --trophy-platinum: #8f98ab; --trophy-gold: #c08f22; --trophy-silver: #8f97a4; --trophy-bronze: #a8683a; }
+:root[data-theme="dark"] { --trophy-platinum: #b9c1d2; --trophy-gold: #e0b04a; --trophy-silver: #b3bac6; --trophy-bronze: #cf8a58; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --trophy-platinum: #b9c1d2; --trophy-gold: #e0b04a; --trophy-silver: #b3bac6; --trophy-bronze: #cf8a58; } }
+.game-trophy__grade { --grade: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+.game-trophy__grade::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--grade); }
+.game-trophy__grade--platinum { --grade: var(--trophy-platinum); }
+.game-trophy__grade--gold { --grade: var(--trophy-gold); }
+.game-trophy__grade--silver { --grade: var(--trophy-silver); }
+.game-trophy__grade--bronze { --grade: var(--trophy-bronze); }
+.game-trophy-sum__sets i { --fill: var(--ink); height: 8px; border-radius: 999px; background: linear-gradient(var(--fill), var(--fill)) 0 / var(--share) 100% no-repeat, var(--soft); }
+.game-trophy-sum__set--platinum i { --fill: var(--trophy-platinum); }
+/* Two rows of two, so no grade drops to a line of its own (round three, 2026-11-21). */
+.game-trophy-sum__grades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin: 12px 0 0; font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--ink); }
+.game-trophy-sum__grades small { font-size: inherit; color: var(--muted); }
+/* Several platforms (甲, 2026-11-22): name, bar and count in three shared columns, so the bars start on one line. */
+.game-trophy-sum__sets { display: grid; grid-template-columns: auto minmax(30px, 1fr) auto; gap: 12px 10px; margin: 0; padding: 0; list-style: none; }
+.game-trophy-sum__sets li, .game-trophy-sum__row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; margin: 0; font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+/* A set the page lists opens it in the trophy tab; under the pointer its name is underlined. */
+a.game-trophy-sum__row { color: inherit; text-decoration: none; }
+a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focus-visible .trophy-platform__name { text-decoration: underline; text-underline-offset: 3px; }
+/* One set: a ring of its share, the platform and the count beside it. */
+.game-trophy-one { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; }
+.game-trophy-one__ring { display: block; border-radius: 50%; color: inherit; text-decoration: none; }
+.game-trophy-ring { --fill: var(--accent); display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: conic-gradient(var(--fill) var(--share), var(--soft) 0); }
+.game-trophy-ring--platinum { --fill: var(--trophy-platinum); }
+.game-trophy-ring > span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%; background: var(--card); font-size: var(--text-sm); font-weight: 600; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.game-trophy-ring__cup { width: 14px; height: 14px; color: var(--trophy-platinum); }
+.game-trophy-one__platform { margin: 0; font-size: var(--text-sm); color: var(--muted); }
+.game-trophy-one__count { margin: 4px 0 0; font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.game-trophy-one__count b { font-size: var(--text-xl); font-weight: 600; color: var(--ink); }
+.game-trophy-sum__sets .trophy-platform { font-size: var(--text-sm); color: var(--ink); }
+.game-trophy-sum__sets i { height: 6px; }
+.game-trophy-sum__n { display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; white-space: nowrap; }
+.game-trophy-sum__n b { font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.game-trophy-sum__set--platinum .game-trophy-sum__n { font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.game-trophy-sum__cup { flex: none; width: 15px; height: 15px; color: var(--trophy-platinum); }
+.game-trophy-sum__set--none .trophy-platform, .game-trophy-sum__set--none .game-trophy-sum__n b { font-weight: 400; color: var(--muted); }
+/* A trophy set's platform: its outline and name, the name trimmed to its capitals so the two stand centred. */
+.trophy-platform { display: inline-flex; align-items: center; gap: 6px; }
+.trophy-platform .game-platform__icon { width: 15px; height: 15px; }
+.trophy-platform__name { line-height: 1; text-box: trim-both cap alphabetic; }
+
+/*
+ * The write-up and the trophies in one card (甲, 2026-11-24): its head is the switch between the two, underlined like a
+ * card title; with the trophies showing, the platforms' switch stands at the right end of the same head.
+ */
+.game-panel { scroll-margin-top: calc(var(--header-h, 0px) + 16px); }
+.game-panel__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; border-bottom: 1px solid var(--rule); }
+.game-panel__head > .game-panel__title { margin: 0; border-bottom: 0; }
+.game-panel__tabs { display: flex; gap: 26px; }
+.game-panel__tabs button { margin: 0 0 -1px; padding: 0 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-family: var(--font-hand); font-size: var(--text-lg); line-height: 1.3; color: var(--muted); cursor: pointer; }
+.game-panel__tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); cursor: default; }
+.game-panel__tabs button:hover { color: var(--ink); }
+.game-panel__head > .game-trophies__tabs, .game-panel__platform { margin: 0 0 8px auto; }
+.game-panel__platform { font-size: var(--text-sm); color: var(--muted); }
+/* The write-up is the card's content, not a sheet of its own inside it (nor Y2K's window band). */
+.work-game .game-panel .reading__article { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.game-panel .reading__article > .prose > :first-child { margin-top: 0; }
+.game-panel .work__record-empty { margin: 0; }
+.game-trophies__tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--soft); }
+.game-trophies__tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--text-sm); line-height: 1; color: var(--muted); cursor: pointer; }
+.game-trophies__tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
+.game-trophies__tab--none { opacity: 0.75; }
+/*
+ * A platform with its platinum wears a metal edge (丁, 2026-11-22): a 2-pixel border in the platinum banner's light and
+ * dark bands, the tab's own fill inside it, so a chosen platinum tab still reads as chosen and an unchosen one as platinum.
+ */
+.game-trophies__tabs .game-trophies__tab--platinum { --metal: linear-gradient(135deg, #eef1f6, var(--platinum-deep) 35%, #e9ecf2 60%, var(--platinum-deep) 85%, var(--platinum-light)); padding: 2px 10px; border: 2px solid transparent; background: linear-gradient(var(--soft), var(--soft)) padding-box, var(--metal) border-box; }
+.game-trophies__tabs .game-trophies__tab--platinum[aria-selected="true"] { background: linear-gradient(var(--card), var(--card)) padding-box, var(--metal) border-box; box-shadow: none; }
+/* On a phone the platforms take a row of their own under the head's switch and share it evenly, down to 320. */
+@media (max-width: 480px) {
+  .game-panel__head > .game-trophies__tabs { display: flex; width: 100%; margin: 0 0 10px; }
+  .game-trophies__tabs button { flex: 1 1 0; justify-content: center; min-width: 0; min-height: 40px; padding: 4px; }
+  .game-trophies__tabs .game-trophies__tab--platinum { padding: 2px; }
+}
+.game-trophy__icon { display: block; flex: none; width: 40px; height: 40px; border-radius: var(--radius-xs); object-fit: cover; box-shadow: 0 0 0 1px var(--rule); }
+.game-trophy__icon--lg { width: 48px; height: 48px; }
+.game-trophy__icon--off { filter: grayscale(1); opacity: 0.55; }
+.game-trophy__icon--blank { --grade: var(--muted); display: grid; place-items: center; background: color-mix(in srgb, var(--grade) 16%, var(--card)); }
+.game-trophy__icon--blank svg { width: 58%; height: 58%; fill: none; stroke: var(--grade); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.game-trophy__icon--platinum { --grade: var(--trophy-platinum); }
+.game-trophy__icon--gold { --grade: var(--trophy-gold); }
+.game-trophy__icon--silver { --grade: var(--trophy-silver); }
+.game-trophy__icon--bronze { --grade: var(--trophy-bronze); }
+.game-trophy__icon--blank.game-trophy__icon--off { filter: none; opacity: 1; background: transparent; }
+.game-trophy__icon--blank.game-trophy__icon--off svg { stroke: var(--muted); opacity: 0.6; }
+.game-trophy__rate { font-variant-numeric: tabular-nums; }
+/* The platinum as a plate of brushed metal with a streak of light (round three 乙, 2026-11-21); its own colours in either theme. */
+.game-trophies__platinum { --plate-ink: #1d2333; --plate-muted: #4b5368; --plate-ring: #fff; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; margin: 0 0 16px; padding: 20px 22px; border-radius: var(--radius-sm);
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.65) 44%, transparent 58%), linear-gradient(135deg, #eef1f6, #c4cad6 48%, #e9ecf2 70%, #b5bccb);
+  box-shadow: inset 0 0 0 1px rgb(120 130 150 / 0.45), 0 10px 28px -14px rgb(60 70 95 / 0.55); }
+:root[data-theme="dark"] .game-trophies__platinum { --plate-ink: #eef1f6; --plate-muted: #b9c0cf; --plate-ring: var(--platinum-light); background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.1) 44%, transparent 58%), linear-gradient(135deg, #3b4150, #565e71 48%, #3a404e 70%, #4c5466); box-shadow: inset 0 0 0 1px rgb(185 193 210 / 0.35), 0 10px 28px -14px rgb(0 0 0 / 0.7); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .game-trophies__platinum { --plate-ink: #eef1f6; --plate-muted: #b9c0cf; --plate-ring: var(--platinum-light); background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.1) 44%, transparent 58%), linear-gradient(135deg, #3b4150, #565e71 48%, #3a404e 70%, #4c5466); box-shadow: inset 0 0 0 1px rgb(185 193 210 / 0.35), 0 10px 28px -14px rgb(0 0 0 / 0.7); } }
+.game-trophies__platinum .game-trophy__icon { width: 56px; height: 56px; box-shadow: 0 0 0 2px var(--plate-ring), 0 0 0 3px rgb(120 130 150 / 0.5), 0 0 22px rgb(150 165 195 / 0.9); }
+.game-trophies__platinum b { display: block; font-size: var(--text-lg); font-weight: 600; color: var(--plate-ink); }
+.game-trophies__platinum-label { display: block; margin-bottom: 2px; font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.2em; color: var(--plate-muted); }
+.game-trophies__platinum span { font-size: var(--text-sm); color: var(--plate-muted); }
+.game-trophies__platinum-when { display: grid; justify-items: end; color: var(--plate-ink) !important; font-variant-numeric: tabular-nums; }
+.game-trophies__platinum-when small { font-size: var(--text-xs); color: var(--plate-muted); }
+.game-trophies__rare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+/* Medal cards (round three 丙, 2026-11-21): the picture centred and larger over a faint wash of the grade's colour. */
+.game-trophies__medal { --grade: var(--muted); }
+.game-trophies__medal--platinum { --grade: var(--trophy-platinum); }
+.game-trophies__medal--gold { --grade: var(--trophy-gold); }
+.game-trophies__medal--silver { --grade: var(--trophy-silver); }
+.game-trophies__medal--bronze { --grade: var(--trophy-bronze); }
+.game-trophies__rare li { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 4px; padding: 18px 14px 14px; border: 1px solid var(--rule); border-radius: var(--radius-sm); text-align: center; background: linear-gradient(color-mix(in srgb, var(--grade) 14%, transparent), transparent 55%); }
+.game-trophies__rare .game-trophy__icon { width: 56px; height: 56px; margin-bottom: 6px; box-shadow: 0 0 0 1px var(--rule), 0 6px 16px -6px var(--grade); }
+.game-trophies__rare b { font-weight: 600; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.game-trophies__rare-detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--text-sm); line-height: 1.45; color: var(--muted); }
+.game-trophies__rare-meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 10px; margin-top: 4px; font-size: var(--text-xs); color: var(--muted); }
+/* A single rare trophy runs the width as one row: icon, name and detail, then its tier (2026-11-23). */
+.game-trophies__rare--one { grid-template-columns: minmax(0, 1fr); }
+.game-trophies__rare--one li { grid-template-columns: auto minmax(0, 1fr) auto; justify-items: start; align-items: center; column-gap: 16px; row-gap: 2px; padding: 16px 20px; text-align: left; }
+.game-trophies__rare--one .game-trophy__icon { grid-row: 1 / span 2; margin: 0; }
+.game-trophies__rare--one b, .game-trophies__rare--one .game-trophies__rare-detail { grid-column: 2; }
+.game-trophies__rare--one .game-trophies__rare-meta { grid-column: 3; grid-row: 1 / span 2; justify-self: end; margin: 0; }
+/* When the trophies came: one quiet line under the heading (2026-11-22, in place of the month bars). */
+.game-trophy-span { margin: -4px 0 16px; font-size: var(--text-sm); color: var(--muted); }
+.game-trophy-span b { font-weight: 600; color: var(--ink); }
+.game-trophy-span__cup { width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; color: var(--trophy-platinum); }
+.game-trophies__sub { margin: 22px 0 6px; font-size: var(--text-sm); font-weight: 500; color: var(--muted); }
+.game-trophies__list { margin: 0; padding: 0; list-style: none; }
+.game-trophy-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.game-trophy-row__text b { display: block; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.game-trophy-row__text span { font-size: var(--text-sm); color: var(--muted); }
+.game-trophy-row--off .game-trophy-row__text b { font-weight: 400; color: var(--muted); }
+.game-trophy-row__meta { display: grid; justify-items: end; gap: 2px; font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.game-trophy-row__meta > span:last-child { display: inline-flex; align-items: center; gap: 6px; }
+.game-trophies__month h4 { display: flex; justify-content: space-between; margin: 18px 0 0; padding: 0 0 6px; border-bottom: 1px solid var(--rule); font-size: var(--text-sm); font-weight: 500; color: var(--ink); }
+.game-trophies__month h4 small { font-size: var(--text-xs); font-weight: 400; color: var(--muted); }
+.game-trophies__none { margin: 18px 0 0; color: var(--muted); }
+.game-trophies__more { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.game-trophies__more button { padding: 6px 14px; border: 1px solid var(--rule); border-radius: 999px; background: none; font: inherit; font-size: var(--text-sm); color: var(--ink); cursor: pointer; }
+.game-trophies__more button:hover { color: var(--accent); }
+.game-trophies__more .game-trophies__more-quiet { color: var(--muted); }
+@media (max-width: 640px) {
+  /* Three small cards in one row on a phone: the picture on top, the name, grade and rate; no description. */
+  .game-trophies__rare { gap: 8px; }
+  .game-trophies__rare li { padding: 14px 8px 10px; }
+  .game-trophies__rare .game-trophy__icon { width: 44px; height: 44px; margin-bottom: 4px; }
+  .game-trophies__rare b { font-size: var(--text-sm); }
+  .game-trophies__rare-detail { display: none; }
+  /* One card alone has the width for its detail. */
+  .game-trophies__rare--one .game-trophies__rare-detail { display: -webkit-box; }
+  .game-trophies__rare--one li { padding: 14px 16px; }
+  .game-trophies__rare-meta { display: grid; gap: 0; justify-items: center; }
+  .game-trophies__platinum { grid-template-columns: auto minmax(0, 1fr); }
+  .game-trophies__platinum-when { grid-column: 1 / -1; justify-items: start; }
+}
+
+
+/*
+ * The games page (乙, 2026-11-24): a stage for what is played now, the statuses under it, then the years as rings on a
+ * line. Motion follows only what the reader does and how far they have read; none plays by itself, and none at all
+ * when the reader asks for less.
+ */
+.game-page { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); --mark-w: 172px; --mark-gap: 28px; position: relative; isolation: isolate; padding-bottom: 96px; }
+/* The stage's colour washes onto the page round it and fades downward, so the stage and the years below are one
+ * colour carried on (甲, 2026-11-25); it follows the game chosen. An ellipse round the stage that is clear at every
+ * edge of its box (a first version left a hard line above the stage, seen live), inside the page's own width. */
+.game-page::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 1100px; pointer-events: none;
+  background: radial-gradient(50% 32% at 50% 36%, rgb(var(--stage-tint, 32 34 44) / 0.42), rgb(var(--stage-tint, 32 34 44) / 0.16) 60%, transparent 100%); transition: background 0.6s; }
+
+/* The stage: the chosen game large on a ground blurred from its cover and tinted by it. */
+.stage { --tint: 32 34 44; position: relative; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 40px; margin-top: 24px; padding: 30px 40px 28px; overflow: hidden; border-radius: var(--radius-lg); color: #f6f2e9; background: rgb(var(--tint)); box-shadow: 0 40px 80px -40px rgb(var(--tint) / 0.9); transition: background-color 0.6s var(--ease), box-shadow 0.6s var(--ease); }
+.stage__ground { position: absolute; inset: -60px; z-index: -2; background-position: center; background-size: cover; opacity: 0; filter: blur(44px) saturate(1.35) brightness(0.62); transform: scale(1.12); transition: opacity 0.7s var(--ease); }
+.stage__ground[data-on] { opacity: 1; }
+.stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 140% at 0% 100%, rgb(var(--tint) / 0.85), transparent 60%), linear-gradient(0deg, rgb(10 11 14 / 0.35), transparent 55%); }
+.stage__case { position: relative; display: block; }
+.stage__case .game-case { width: 150px; height: auto; filter: drop-shadow(0 26px 26px rgb(0 0 0 / 0.42)); }
+.stage__text { display: grid; gap: 12px; min-width: 0; }
+.stage__words { display: grid; gap: 12px; }
+.stage__eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.16em; color: rgb(246 242 233 / 0.72); }
+.stage__live { width: 7px; height: 7px; border-radius: 50%; background: #5fd38d; }
+@media (prefers-reduced-motion: no-preference) { .stage__live { animation: stage-live 2.4s ease-out infinite; } }
+@keyframes stage-live { 0% { box-shadow: 0 0 0 0 rgb(95 211 141 / 0.6); } 70%, 100% { box-shadow: 0 0 0 8px rgb(95 211 141 / 0); } }
+.stage__title { margin: 0; font-family: var(--font-hand); font-weight: 400; font-size: clamp(28px, 3.6vw, 46px); line-height: 1.1; }
+.stage__title a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size 0.35s var(--ease); }
+.stage__title a:is(:hover, :focus-visible) { background-size: 100% 1.5px; }
+.stage__facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.stage__facts li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: rgb(255 255 255 / 0.12); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); font-size: var(--text-sm); color: rgb(246 242 233 / 0.92); }
+.stage__facts b { font-weight: 700; color: #fff; }
+.stage__facts .game-platform__icon { width: 13px; height: 13px; }
+.stage__rail { display: flex; align-items: flex-end; gap: 14px; margin: 12px 0 -10px; padding: 8px 2px 14px; overflow-x: auto; scrollbar-width: none; }
+.stage__rail::-webkit-scrollbar { display: none; }
+.stage__thumb { position: relative; flex: none; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; cursor: pointer; opacity: 0.55; transition: opacity 0.25s var(--ease), transform 0.25s var(--ease); }
+.stage__thumb:is(:hover, :focus-visible) { opacity: 0.95; transform: translateY(-4px); }
+/* With the keyboard the chosen case is the focused one: its bar, wider, is the focus mark (one line, not two). */
+.stage__thumb:focus-visible { outline: none; }
+.stage__thumb:focus-visible[aria-selected="true"]::after { left: 6%; right: 6%; }
+.stage__thumb[aria-selected="true"] { opacity: 1; }
+.stage__thumb[aria-selected="true"]::after { content: ""; position: absolute; left: 20%; right: 20%; bottom: -8px; height: 3px; border-radius: 999px; background: #fff; transition: left 0.2s var(--ease), right 0.2s var(--ease); }
+.stage__thumb .game-case { width: 68px; height: auto; }
+.stage__thumb :is(.game-case__status, .game-case__time, .game-case__platform) { display: none; }
+/* A 3DS case is wider than tall: sized by width like the rest, it would stand a third lower; these widths give it about a PS case's height. */
+.stage__case .game-case[data-look="3ds"] { width: 200px; }
+.stage__thumb .game-case[data-look="3ds"] { width: 92px; }
+/* While it is read: the stage's ground and height; when it cannot be read: a quiet box in its place. */
+.stage--waiting { min-height: 306px; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); }
+.stage--failed { display: block; padding: 0; color: inherit; background: none; }
+.stage--failed::after { display: none; }
+
+/* What the list holds: the statuses as written tabs under the stage, in line with the cases, and the platforms beside
+ * them as a lifted strip with a dark block that slides to the one chosen (丙); a glass dock carries both once out of sight. */
+.game-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 26px 0 0 calc(var(--mark-w) + var(--mark-gap)); }
+.game-tools > * { min-width: 0; max-width: 100%; }
+:root:not([data-skin="apple"]) .game-tools .segmented--tabs > a { min-height: 46px; font-family: var(--font-hand); font-size: var(--text-xl); font-weight: 400; }
+:root:not([data-skin="apple"]) .game-tools .segmented--tabs > a[aria-current] { font-weight: 400; }
+.game-page .segmented--lift { flex-wrap: nowrap; gap: 2px; padding: 4px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--rule), 0 10px 24px -18px rgb(0 0 0 / 0.45); overflow-x: auto; scrollbar-width: none; }
+.game-page .segmented--lift::-webkit-scrollbar { display: none; }
+.game-page .segmented--lift > a { flex: none; gap: 7px; min-height: 38px; padding: 0 15px; font-weight: 500; color: var(--ink); }
+/* The name and its count read as one: one line of text, the count on the name's baseline and closer to it than the icon is. */
+.game-page .segmented--lift .game-tools__count { margin-left: 4px; }
+.game-page .segmented--lift .segmented__pill { border-radius: 999px; background: var(--ink); box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.35); }
+.game-page .segmented--lift > a:is([aria-current], [data-picked]) { color: var(--bg); font-weight: 600; background: none; box-shadow: none; }
+.game-page .segmented--lift[data-moving] > a[aria-current]:not([data-picked]) { color: var(--ink); font-weight: 500; }
+.game-page .segmented--lift .game-platform__icon { flex: none; width: 15px; height: 15px; }
+.game-tools__count { font-size: var(--text-xs); font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; transition: color 0.3s var(--ease); }
+.segmented--lift > a:is([aria-current], [data-picked]) .game-tools__count { color: color-mix(in srgb, var(--bg) 65%, transparent); }
+.game-dock { position: fixed; z-index: 30; left: 50%; bottom: 22px; display: flex; align-items: center; max-width: calc(100vw - 24px); padding: 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45), 0 0 0 1px color-mix(in srgb, var(--rule) 70%, transparent);
+  opacity: 0; transform: translate(-50%, 160%); pointer-events: none; transition: transform 0.5s var(--ease), opacity 0.3s; }
+.game-dock[data-up] { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.game-dock > * { flex: none; }
+.game-dock .segmented { flex-wrap: nowrap; padding: 0; background: none; box-shadow: none; }
+.game-dock .segmented--lift { flex: 0 1 auto; min-width: 0; }
+.game-dock__rule { width: 1px; height: 22px; margin: 0 6px; background: var(--rule); }
+.game-dock .game-tools__count { display: none; }
+/* Keep the floating back-to-top button clear of the centered game dock on narrow viewports. */
+@media (max-width: 760px) {
+  body:has(.game-dock[data-up]) .to-top { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 72px); }
+}
+/* A status or platform pressed: the list dims at once while the next is read, as the shelves do; the stage stays. The
+ * arrival is played in script (game-wall-motion.ts), so the shelves' rising rows are left out here. */
+.game-page:has(:is(.game-tools, .game-dock) .link-pending[data-pending]) .game-line { opacity: 0.45; }
+@media (prefers-reduced-motion: no-preference) { .game-page .game-line { transition: opacity 0.18s; } }
+.game-line .is-arriving { animation: none; }
+
+/* The years as rings on a line: each year's ring in a column that stays in view, its cases on the right. */
+.game-line { position: relative; margin-top: 40px; }
+.game-line__spine { position: absolute; left: 0; top: 8px; bottom: 48px; width: 1px; background: var(--rule); }
+.game-line__spine i { position: absolute; left: 0; top: 0; width: 1px; height: 100%; background: var(--ink); transform: scaleY(0); transform-origin: top; }
+.game-year { position: relative; display: grid; grid-template-columns: var(--mark-w) minmax(0, 1fr); gap: var(--mark-gap); padding: 0 0 48px; scroll-margin-top: calc(var(--header-h, 0px) + 24px); }
+.game-year > * { min-width: 0; }
+.game-year__mark { position: sticky; top: calc(var(--header-h, 0px) + 20px); align-self: start; display: grid; gap: 8px; padding-left: 24px; }
+.game-year__mark::before { content: ""; position: absolute; left: -4.5px; top: 18px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--muted); transition: background-color 0.3s, box-shadow 0.3s; }
+.game-year:is([data-read], [data-now]) .game-year__mark::before { background: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.game-year[data-now] .game-year__mark::before { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 14%, transparent); }
+.game-year__num { margin: 0; font-family: var(--font-hand); font-weight: 400; font-size: clamp(44px, 3.9vw, 56px); line-height: 0.95; letter-spacing: 0.01em; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.2px color-mix(in srgb, var(--ink) 55%, transparent);
+  background: linear-gradient(to top, var(--ink) calc(var(--fill, 0) * 100%), transparent calc(var(--fill, 0) * 100%)); -webkit-background-clip: text; background-clip: text; }
+.game-year__num--word { font-size: clamp(28px, 2.5vw, 36px); }
+.game-year__facts, .game-year__platforms { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-size: var(--text-xs); line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+.game-year__facts b { font-weight: 600; color: var(--ink); }
+.game-year__facts { gap: 0; }
+.game-year__platforms span { display: inline-flex; align-items: center; gap: 4px; }
+.game-year__platforms .game-platform__icon { width: 11px; height: 11px; opacity: 0.75; }
+/* Nothing under this status and platform: said as a part of the line, with the way back to every platform. */
+.game-empty { display: grid; justify-items: start; gap: 12px; padding: 8px 0 24px; }
+.game-empty p { margin: 0; font-family: var(--font-hand); font-size: var(--text-xl); color: var(--ink); }
+.game-empty a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--soft); color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
+.game-empty a:hover { background: color-mix(in srgb, var(--ink) 10%, var(--soft)); }
+/* A list in one run (a wishlist, an address with one year): the wall alone, full width, no line (甲, 2026-11-25). */
+.game-line--run-wall .game-line__spine { display: none; }
+.game-line--run-wall .game-year--run { grid-template-columns: minmax(0, 1fr); }
+.game-line--run-wall .game-year--run .game-year__mark { display: none; }
+/* The undated part of a long list in rows by platform, in the filter's order (甲, 2026-11-25). */
+.game-year__sub + .game-year__sub { margin-top: 26px; }
+.game-year__sub-head { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
+.game-year__sub-head .game-platform__icon { width: 14px; height: 14px; }
+.game-year__sub-head small { font-weight: 400; font-variant-numeric: tabular-nums; }
+/* A year of one or two games: each case with its facts beside it. */
+.game-year__few { display: flex; flex-wrap: wrap; gap: 20px 40px; }
+.game-feature { position: relative; display: grid; grid-template-columns: auto minmax(0, 260px); align-items: end; gap: 20px; color: var(--ink); }
+.game-feature .game-case { width: auto; height: 200px; transition: transform 0.25s var(--ease); }
+.game-feature:is(:hover, :focus-visible) .game-case { transform: translateY(-6px); }
+.game-feature__text { display: grid; gap: 8px; padding-bottom: 6px; }
+.game-feature__title { font-family: var(--font-hand); font-size: var(--text-xl); line-height: 1.25; }
+.game-feature:hover .game-feature__title { color: var(--accent); }
+.game-feature__facts { display: grid; gap: 4px; font-size: var(--text-sm); color: var(--muted); }
+.game-feature__facts b { font-weight: 600; color: var(--ink); }
+.game-feature__badge { justify-self: start; padding: 1px 9px; border-radius: 999px; font-size: var(--text-xs); font-weight: 700; color: var(--bg); background: var(--ink); }
+.game-feature__badge--platinum { color: #1d2333; background: linear-gradient(135deg, #eef1f6, #c4cad6 48%, #e9ecf2 70%, #b5bccb); }
+
+/*
+ * A year's cases as a wall (丙, 2026-11-24), each case as wide as its maker's real case (甲, 2026-11-23): Switch about
+ * 0.62, PlayStation 0.79, Steam and PC a DVD case at 0.71. A row starts from cases 200 high (136 on a phone) and grows
+ * until both its edges line up: each case grows in step with its width, so all keep their shape, by at most 30%; the
+ * filler after the last case takes the slack of the last row. The case is only the container; the shell inside is
+ * drawn in units of the case's own width, so one drawing serves every size.
+ */
+.library__wall { --wall-h: 200px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 18px 12px; }
+.library__wall::after { content: ""; flex: 1000 1 0; }
+.library__wall .library__item { position: relative; display: block; flex: var(--case-ratio, 0.71) 1 calc(var(--case-ratio, 0.71) * var(--wall-h)); max-width: calc(var(--case-ratio, 0.71) * var(--wall-h) * 1.3); }
+.library__wall .game-case { width: 100%; height: auto; }
+.library__name { display: grid; gap: 1px; }
+/* The loading shape's cases: the case's outline only, breathing like a cover still on its way. */
+.game-case--waiting { border-radius: var(--radius-sm); background: color-mix(in srgb, var(--ink) 7%, var(--bg)); }
+@media (prefers-reduced-motion: no-preference) { .game-case--waiting { animation: breathe 2.4s ease-in-out infinite; } }
+.library__wall .library__title { font-family: var(--font-hand); line-height: 1.35; }
+.library__wall .library__meta { font-size: var(--text-xs); }
+/* With a pointer (丙, 2026-11-24): the case pointed at rises and its name comes up from the bottom of its window over a
+ * darkening, in place of the time; the rest of the wall stays as it is and nothing covers the row below. The name is
+ * drawn inside the case's window, so it reaches its edges whatever the case's rims; the rating is not shown there
+ * (the owner, 2026-11-25). The name under the case stays for screen readers. */
+@media (hover: hover) {
+  .library__wall .library__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .game-case__name { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding: 38cqw 8cqw 8cqw;
+    background: linear-gradient(rgba(8, 9, 12, 0), rgba(8, 9, 12, 0.55) 38%, rgba(8, 9, 12, 0.9)); color: #fff; font-family: var(--font-hand); font-size: clamp(12px, 9cqw, 20px); line-height: 1.3; opacity: 0; pointer-events: none; transform: translateY(4px); }
+  .library__wall .library__item:is(:hover, :focus-visible) .game-case__name { opacity: 1; transform: none; }
+  .library__wall .library__item:is(:hover, :focus-visible) .game-case { transform: translateY(-6px); }
+  .library__wall .library__item:is(:hover, :focus-visible) .game-case__time { opacity: 0; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .library__wall .game-case, .game-case__name { transition: opacity 0.15s, transform 0.2s; }
+  .library__wall .game-case__time { transition: opacity 0.15s; }
+}
+/* Without one: the name under each case, on one line. */
+@media (hover: none) {
+  .game-case__name { display: none; }
+  .library__name { margin-top: 6px; }
+  .library__name .library__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
+  .library__name .library__meta { display: none; }
+}
+@media (max-width: 900px) {
+  .game-page { --mark-w: 128px; --mark-gap: 20px; }
+  .stage { gap: 28px; padding: 26px 28px; }
+  .stage--waiting { min-height: 286px; }
+  /* The column is narrower here: a year in four figures still on one line (it broke as "202 / 6" at 768, 2026-11-25). */
+  .game-year__num { font-size: clamp(30px, 4.4vw, 40px); }
+  .game-year__num--word { font-size: clamp(22px, 3vw, 28px); }
+}
+/* A phone: the stage in one column without the large case, each year's ring a line above it, the dock under the thumb. */
+@media (max-width: 640px) {
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px 20px 18px; border-radius: var(--radius-lg); }
+  .stage__case { display: none; }
+  .stage__thumb .game-case { width: 54px; }
+  .stage__thumb .game-case[data-look="3ds"] { width: 74px; }
+  .stage__rail { gap: 10px; }
+  .stage--waiting { min-height: 266px; }
+  .game-tools { margin: 18px 0 0; }
+  .game-page .segmented--lift > a { padding: 0 12px; }
+  .game-dock { bottom: max(14px, env(safe-area-inset-bottom)); }
+  .game-dock:has(.segmented--lift) :is(.game-dock__statuses, .game-dock__rule) { display: none; }
+  .game-dock .segmented--lift > a:not(:first-of-type) .game-tools__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .game-line { margin-top: 26px; }
+  .game-line__spine { display: none; }
+  .game-year { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 32px; }
+  .game-year__mark { position: static; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding-left: 0; }
+  .game-year__mark::before { display: none; }
+  .game-year__num { font-size: clamp(34px, 10vw, 40px); color: var(--ink); -webkit-text-stroke: 0; background: none; }
+  .game-feature { grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+  .game-feature .game-case { height: 150px; }
+  .library__wall { --wall-h: 136px; gap: 16px 10px; }
+}
+
+.game-case { container-type: inline-size; position: relative; display: block; aspect-ratio: var(--case-ratio, 0.71); height: 100%; width: auto; --band-h: max(12.5cqw, 16px); }
+/* A plastic shell in the maker's colour: a thin, even rim, a hinge down the left, a clear sleeve over it all. */
+.game-case__shell { --rim: 3.4cqw; position: absolute; inset: 0; display: block; isolation: isolate; border-radius: var(--radius-sm);
+  padding: var(--rim) var(--rim) var(--rim) calc(var(--rim) * 1.5);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 40%), var(--case-shell);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 -2px 3px rgba(0, 0, 0, 0.18), 0 1px 1px rgba(0, 0, 0, 0.25), 0 14px 22px -14px rgba(0, 0, 0, 0.6); }
+.game-case__shell::before { content: ""; position: absolute; left: calc(var(--rim) * 0.35); top: 6%; bottom: 6%; width: calc(var(--rim) * 0.55); border-radius: 999px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.18) 55%, rgba(0, 0, 0, 0.18)); }
+.game-case__shell::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 26%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, 0.08)); }
+.game-case__insert { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; contain: layout paint; border-radius: var(--radius-xs); background: #111; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+/* The band printed across the insert: the platform at the left, the status at the right end, nothing over the art. */
+.game-case__band { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: var(--band-h); display: flex; align-items: center; gap: 1.8cqw; padding: 0 4.5cqw;
+  background: var(--case-band); color: var(--case-band-ink); font-family: var(--font-sans); font-size: clamp(8.5px, 6.2cqw, 15px); font-weight: 800; line-height: 1; letter-spacing: 0.03em; white-space: nowrap; }
+.game-case__band .game-platform__icon { flex: none; width: max(7cqw, 9.5px); height: max(7cqw, 9.5px); }
+.game-case__platform { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.game-case__status { flex: none; margin-left: auto; padding: 0 max(2.6cqw, 4px); border-radius: 999px; font-size: clamp(8.5px, 5.4cqw, 13px); font-weight: 700; line-height: 1.5; letter-spacing: 0.02em;
+  color: #fff; background: rgba(20, 22, 27, 0.78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.game-case__status--platinum { color: #1d2333; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.7) 44%, transparent 58%), linear-gradient(135deg, #eef1f6, #c4cad6 48%, #e9ecf2 70%, #b5bccb); box-shadow: none; }
+.game-case[data-tone="nintendo"] .game-case__status:not(.game-case__status--platinum) { background: rgba(0, 0, 0, 0.4); }
+.game-case[data-tone="pc"] .game-case__status:not(.game-case__status--platinum) { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
+.game-case[data-tone="playstation"] .game-case__status:not(.game-case__status--platinum) { background: #10131a; box-shadow: none; }
+.game-case[data-tone="playstation"] .game-case__status--platinum { box-shadow: inset 0 0 0 1px rgba(16, 19, 26, 0.22); }
+/* Phone-size cases: a tighter band, so "Switch 2" and the status both fit whole. */
+@container (max-width: 112px) {
+  .game-case__band { gap: 2px; padding: 0 4px 0 5px; letter-spacing: 0; }
+  .game-case__status { padding: 0 3px; font-size: 0.94em; letter-spacing: 0; }
+}
+.game-case__art { position: absolute; left: 0; right: 0; top: var(--band-h); bottom: 0; display: block; }
+.game-case__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.game-case__art[data-fit="contain"] img { object-fit: contain; }
+/*
+ * A framed picture (a printed front's cover, or a whole square picture): its window fills the case when the shapes
+ * differ by up to about a tenth, trimming at most 6% off each side; beyond that it stays whole and the gaps show the
+ * same window enlarged and blurred, as on the wide fallback. Bars of the plain dark insert read as a missing picture.
+ */
+.game-case__art--framed { container-type: size; overflow: hidden; background: #15171c; }
+.game-case__window {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; aspect-ratio: var(--frame-aspect);
+  width: min(max(100cqw, calc(100cqh * var(--frame-aspect))), 112cqw, calc(112cqh * var(--frame-aspect)));
+}
+.game-case__window--ground { width: calc(max(100cqw, calc(100cqh * var(--frame-aspect))) * 1.16); filter: blur(12px) saturate(1.15) brightness(0.72); }
+.game-case__window img {
+  position: absolute; left: var(--frame-left); top: var(--frame-top); width: var(--frame-width); height: auto; max-width: none;
+}
+.game-case__insert:has(.game-case__art[data-printed-switch-mark]) .case-mark--switch { display: none; }
+/* The owner's crop per cover: keep the edge its title is printed on (2026-11-24). */
+.game-case__art[data-position="top"] img { object-position: 50% 0; }
+.game-case__art[data-position="bottom"] img { object-position: 50% 100%; }
+/* No upright art: the wide cover fills the window, cropped around its middle; the name only when there is no cover. */
+.game-case__art--wide { display: flex; align-items: center; justify-content: center; overflow: hidden; background: #15171c; }
+/* The wide cover whole across the window's width, over a blurred, enlarged copy of itself (丙, 2026-11-24). */
+.game-case__art--wide img { position: relative; z-index: 1; height: auto; object-fit: contain; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+.game-case__art--wide .game-case__backdrop { position: absolute; z-index: 0; inset: -8%; width: 116%; height: 116%; object-fit: cover; box-shadow: none;
+  filter: blur(12px) saturate(1.15) brightness(0.72); }
+.game-case__wide-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0 10%;
+  color: #fff; font-family: var(--font-hand); font-size: clamp(10px, 8cqw, 18px); line-height: 1.3; text-align: center; }
+.game-case__time { position: absolute; z-index: 2; left: 4cqw; bottom: 4cqw; display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62); color: #fff; font-size: clamp(9.5px, 6.4cqw, 14px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.game-case__time svg { flex: none; width: 1em; height: 1em; }
+.game-case[data-tone="nintendo"] { --case-shell: #c8323c; --case-band: #d03440; --case-band-ink: #fff; }
+.game-case[data-tone="playstation"] { --case-shell: #2f62a6; --case-band: #f6f7f9; --case-band-ink: #10131a; }
+.game-case[data-tone="pc"] { --case-shell: #23262d; --case-band: #1b2838; --case-band-ink: #e9eef5; }
+:root[data-theme="dark"] .game-case[data-tone="pc"] { --case-shell: #3a3f49; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .game-case[data-tone="pc"] { --case-shell: #3a3f49; } }
+
+/*
+ * Printed like the real cases (the owner's request, 2026-11-24). Rims, bands and marks are measured from the owner's
+ * photos of a PS5, a PS4, a Switch 2 and a Switch case, as shares of the case's width: no rim on the spine side (the
+ * sleeve runs to the left edge on all four), thinner rims elsewhere, tighter corners. Colours are sampled from the
+ * same photos. The marks themselves are drawn in game-case-marks.tsx.
+ */
+.game-case[data-look] .game-case__shell { padding: var(--rim-top) var(--rim-right) var(--rim-bottom) 0; border-radius: max(1.6cqw, 3px); }
+.game-case[data-look] .game-case__shell::before { display: none; }
+.game-case[data-look] .game-case__insert { border-radius: max(1.6cqw, 3px) 1px 1px max(1.6cqw, 3px); }
+.game-case[data-look="ps5"], .game-case[data-look="ps"] { --rim-top: 3.31cqw; --rim-right: 2.28cqw; --rim-bottom: 3.31cqw; --band-h: 13.04cqw; --case-shell: #2d6fe8; --case-band: #fff; --case-band-ink: #10131a; }
+.game-case[data-look="ps4"] { --rim-top: 3.2cqw; --rim-right: 2.74cqw; --rim-bottom: 2.51cqw; --band-h: 13.24cqw; --case-shell: #1a8fe3; --case-band: #0273bc; --case-band-ink: #fff; }
+.game-case[data-look="switch2"] { --rim-top: 4.1cqw; --rim-right: 4.71cqw; --rim-bottom: 4.1cqw; --band-h: 19.88cqw; --case-shell: #d82b2e; --case-band: #e40011; --case-band-ink: #fff; }
+/* Switch: a clear, light grey shell and no band; the art runs up to the top edge under the red tile. */
+.game-case[data-look="switch"] { --rim-top: 4.07cqw; --rim-right: 4.68cqw; --rim-bottom: 4.07cqw; --band-h: 0px; --case-shell: #d9dbdc; }
+.game-case[data-look="switch"] .game-case__shell { background: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 45%), var(--case-shell); }
+/* PS4's band ends on a thin white rule, about 0.45% of the case's width as on the real case (2026-11-25: a fixed
+ * 2px rule with a dark line over it was three times too thick on a wall case and read as a gap above the art). */
+.game-case[data-look="ps4"] .game-case__band { box-shadow: inset 0 calc(-1 * max(1px, 0.45cqw)) 0 #fff; }
+.game-case__band--printed { gap: 0; padding: 0; }
+.game-case[data-look="switch2"] .game-case__band--printed { justify-content: center; }
+.case-mark { display: block; flex: none; height: auto; overflow: visible; }
+.case-mark--ps { width: 40.99cqw; margin-left: 3.73cqw; }
+.game-case[data-look="ps4"] .case-mark--ps { width: 40.8cqw; margin-left: 3.65cqw; }
+.case-mark--ps-only { width: 11.8cqw; }
+.case-mark--switch2 { width: 14.55cqw; }
+.case-mark--switch { position: absolute; z-index: 2; left: 0; top: 0; width: 21.18cqw; }
+.game-case__band--printed .game-case__status { position: absolute; right: 4.5cqw; top: 50%; transform: translateY(-50%); }
+/*
+ * 3DS (the owner's request, 2026-11-25), measured on five Japanese retail renders: a case 1.091 wide for 1 tall, a clear shell 2.75% of
+ * the height at the top and 2.9% at the bottom, none on the spine side; square art, then a white band from 86.5% to
+ * 96.85% of the width, then shell. The logo runs from 73.6% up to 24.4% of the case's height, 89.3% to 94.65% across
+ * (its own 132 : 15.6 shape). In cqw of the case: the height is 91.66cqw.
+ */
+.game-case[data-look="3ds"] { --rim-top: 2.52cqw; --rim-right: 3.15cqw; --rim-bottom: 2.66cqw; --band-h: 0px; --band-3ds: 10.35cqw; --case-shell: #e3e5e7; }
+.game-case[data-look="3ds"] .game-case__shell { background: linear-gradient(160deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 45%), var(--case-shell); }
+.game-case[data-look="3ds"] .game-case__art { right: var(--band-3ds); }
+.case-band-3ds { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: var(--band-3ds); background: #fff; box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.12); }
+/* Placed from the insert's top (the case's top rim above it), then turned to read bottom to top. */
+.case-mark--3ds { position: absolute; left: 2.8cqw; top: calc(67.44cqw - var(--rim-top)); width: 45.07cqw; height: 5.33cqw; transform-origin: 0 0; transform: rotate(-90deg); }
+.game-case[data-look="3ds"] .game-case__corner { right: calc(var(--band-3ds) + 2.4cqw); top: 2.4cqw; }
+.game-case[data-look="3ds"] .game-case__status:not(.game-case__status--platinum) { background: rgba(20, 22, 27, 0.78); }
+.game-case__corner { position: absolute; z-index: 2; right: 3.5cqw; top: 3.5cqw; display: flex; }
+.game-case__corner .game-case__status { margin: 0; }
+.game-case[data-look="switch"] .game-case__status:not(.game-case__status--platinum) { background: rgba(20, 22, 27, 0.78); }
+
+
+/* 最近在玩 when it could not be read: a quiet box in the stage's place offers to try again (失败·新, 2026-11-24). */
+.recent-games__failed { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 120px; padding: 18px 20px; border: 1px dashed var(--rule); border-radius: var(--radius-md); color: var(--muted); font-size: var(--text-sm); }
+.recent-games__failed p { margin: 0; }
+.recent-games__failed button { flex: none; min-height: 36px; padding: 0 16px; border: 1px solid var(--rule); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.recent-games__failed button:hover:not(:disabled) { background: var(--soft); }
+.recent-games__failed button:disabled { cursor: progress; opacity: 0.6; }

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent } from "react";
-import type { Game } from "../../contracts/content.ts";
-import { imagePreviewSrc } from "../lib/content/image-preview.ts";
+import type { Game, ImageAsset } from "../../contracts/content.ts";
+import { gameDetailArtworkForViewport, gameDetailDesktopMedia, imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { coverTint } from "../lib/cover-tint.ts";
 import { dateParts, rangeLabel, relativeDay } from "../lib/format.ts";
 import { cardTimeLabel, gameCaseFace, gamePlatformIcon, platformChips } from "../lib/library.ts";
@@ -42,6 +42,13 @@ const artOf = (game: Game) => {
   return art ? imagePreviewSrc(art, 400) : null;
 };
 
+/** Preload the exact hero artwork the detail page will render as soon as the visitor presses the stage's game. */
+function warmStageDetailCover(image: ImageAsset | null) {
+  if (!image) return;
+  const isDesktop = typeof window !== "undefined" && window.matchMedia(gameDetailDesktopMedia).matches;
+  new Image().src = gameDetailArtworkForViewport(image, isDesktop);
+}
+
 /**
  * The games played most recently as the page's stage (乙, 2026-11-24): one game large, its case, name and facts on
  * a ground blurred from its own cover and tinted by it, and the others as small cases under it. Choosing one (a
@@ -54,6 +61,8 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
   const [chosen, setChosen] = useState(0);
   const [ground, setGround] = useState<{ layers: [string | null, string | null]; on: 0 | 1 }>({ layers: [artOf(games[0]!), null], on: 0 });
   const [tint, setTint] = useState<string | null>(null);
+  const [prefetchHref, setPrefetchHref] = useState<string | null>(null);
+  const resting = useRef<ReturnType<typeof setTimeout> | null>(null);
   const caseLink = useRef<HTMLAnchorElement>(null);
   const thumbs = useRef<(HTMLButtonElement | null)[]>([]);
   const from = useRef<DOMRect | null>(null);
@@ -88,6 +97,22 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
     else setTint(null);
     return () => { live = false; };
   }, [game]);
+
+  // Prewarm the remaining stage covers and their tints while idle, so switching feels instant.
+  useEffect(() => {
+    const urls = games.slice(1).map(artOf).filter((src): src is string => !!src && !tints.has(src));
+    if (!urls.length) return;
+    let cancelled = false;
+    const warm = () => { if (!cancelled) for (const url of urls) void readTint(url); };
+    if (typeof requestIdleCallback === "function") {
+      const id = requestIdleCallback(warm, { timeout: 1500 });
+      return () => { cancelled = true; cancelIdleCallback(id); };
+    }
+    const timer = window.setTimeout(warm, 200);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [games]);
+
+  useEffect(() => () => { if (resting.current) clearTimeout(resting.current); }, []);
 
   // The chosen case rises from its small one; the words come in after it.
   useLayoutEffect(() => {
@@ -131,18 +156,30 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
   const chips = platformChips(game.platforms);
   const icon = chips[0] ? gamePlatformIcon(chips[0].label) : null;
   const status = gameCaseFace(game).status;
+  const intent = {
+    prefetch: prefetchHref === game.href ? null : false as false | null,
+    onPointerEnter: () => {
+      if (prefetchHref === game.href) return;
+      if (resting.current) clearTimeout(resting.current);
+      resting.current = setTimeout(() => setPrefetchHref(game.href), 120);
+    },
+    onPointerLeave: () => { if (resting.current) clearTimeout(resting.current); resting.current = null; },
+    onFocus: () => setPrefetchHref(game.href),
+    onTouchStart: () => setPrefetchHref(game.href),
+    onPointerDown: () => warmStageDetailCover(game.cover),
+  };
   return (
     <section ref={stage} className="stage" aria-label="最近在玩" style={tint ? { "--tint": tint } as CSSProperties : undefined}>
       {ground.layers.map((src, index) => (
         <div key={index} className="stage__ground" data-on={ground.on === index ? "" : undefined} style={src ? { backgroundImage: `url("${src}")` } : undefined} aria-hidden="true" />
       ))}
-      <Link ref={caseLink} href={game.href} prefetch={false} className="stage__case" style={{ "--case-ratio": gameCaseFace(game).ratio } as CSSProperties} tabIndex={-1} aria-hidden="true">
-        <GameCase game={game} />
+      <Link ref={caseLink} href={game.href} {...intent} className="stage__case" style={{ "--case-ratio": gameCaseFace(game).ratio } as CSSProperties} tabIndex={-1} aria-hidden="true">
+        <GameCase game={game} priority="high" />
       </Link>
       <div className="stage__text">
         <p className="stage__eyebrow"><span className="stage__live" aria-hidden="true" />最近在玩</p>
         <div ref={words} id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${chosen}`} className="stage__words">
-          <h2 className="stage__title"><Link href={game.href} prefetch={false}>{game.title}</Link></h2>
+          <h2 className="stage__title"><Link href={game.href} {...intent}>{game.title}</Link></h2>
           <ul className="stage__facts">
             {name && last ? <li title={last}><b>{name}</b><span className="visually-hidden"> · {last}</span></li> : last ? <li>{last}</li> : null}
             {time ? <li>已玩 <b>{time}</b></li> : null}
@@ -155,7 +192,7 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
             <button key={item.id} ref={node => { thumbs.current[index] = node; }} type="button" role="tab" id={`${base}-tab-${index}`} aria-controls={`${base}-panel`}
               aria-selected={index === chosen} tabIndex={index === chosen ? 0 : -1} aria-label={item.title} className="stage__thumb"
               style={{ "--case-ratio": gameCaseFace(item).ratio } as CSSProperties} onClick={() => choose(index)}>
-              <GameCase game={item} />
+              <GameCase game={item} priority="eager" />
             </button>
           ))}
         </div>

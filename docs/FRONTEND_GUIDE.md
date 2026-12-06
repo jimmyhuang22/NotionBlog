@@ -97,7 +97,8 @@ src/app/            页面与样式（api/ 与 media/ 是后端的路由，不�
   timeline.css      时间线与首页事件卡片
   prose.css         正文块、看大图、代码高亮配色
   study.css         学习首页、课程与笔记的阅读布局
-  library.css       作品库、相册、博客
+  library.css       作品库（影视、书籍）、相册、博客、搜索、项目
+  games.css         游戏列表（最近在玩舞台、年轮时间轴、实体盒墙、悬浮筛选坞）与游戏详情（全幅主视觉、时间线、奖杯）
   motion.css        动效：图片淡入、列表追加、展开、看大图开合、首屏入场、页面切换
 src/components/     组件
   platform-signs.tsx  发在其他平台的作品卡片共用的平台标志、数字旁的图标和“在某平台打开”的读屏文字

@@ -26,13 +26,18 @@ export function GameTools({ statuses, current, platforms, platform }: {
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [docked, setDocked] = useState(false);
+  const [atFooter, setAtFooter] = useState(false);
   useEffect(() => {
     const element = row.current;
     if (!element || !("IntersectionObserver" in window)) return;
     const watch = new IntersectionObserver(([entry]) => setDocked(!entry!.isIntersecting && entry!.boundingClientRect.top < 0));
     watch.observe(element);
-    return () => watch.disconnect();
+    const footer = document.querySelector(".site-footer");
+    const watchFooter = footer ? new IntersectionObserver(entries => setAtFooter(entries.at(-1)!.isIntersecting)) : null;
+    if (footer) watchFooter?.observe(footer);
+    return () => { watch.disconnect(); watchFooter?.disconnect(); };
   }, []);
+  const showDock = docked && !atFooter;
   // A choice keeps the page where it is and only the list changes (the owner, 2026-11-25). From the dock, far down
   // the old list, the page glides back to where the list starts, so the new one is seen from its top.
   // Where each case stands at the press, so the next list can move from it (game-wall-motion.ts).
@@ -54,7 +59,7 @@ export function GameTools({ statuses, current, platforms, platform }: {
     <Link key={choice.value} href={choice.href} scroll={false} aria-current={choice.value === current ? "true" : undefined}>{choice.label}<LinkPending /></Link>
   ));
   const platformLinks = platforms?.map(choice => (
-    <Link key={choice.value ?? "all"} href={choice.href} scroll={false} aria-current={choice.value === platform ? "true" : undefined}>
+    <Link key={choice.value ?? "all"} href={choice.href} scroll={false} title={choice.label} aria-current={choice.value === platform ? "true" : undefined}>
       {choice.value ? <GamePlatformIconMark icon={choice.value} /> : null}
       {/* One line of text: the count sits on the name's baseline, just after it. */}
       <span className="game-tools__label"><span className="game-tools__name">{choice.label}</span><small className="game-tools__count">{choice.count}<span className="visually-hidden"> 款</span></small></span>
@@ -67,7 +72,7 @@ export function GameTools({ statuses, current, platforms, platform }: {
         <Segments label="按状态筛选" current={current} variant="tabs">{statusLinks}</Segments>
         {platformLinks ? <Segments label="按平台筛选" current={platform ?? "all"} variant="lift">{platformLinks}</Segments> : null}
       </div>
-      <div className="game-dock" data-up={docked ? "" : undefined} inert={!docked} onClickCapture={toList}>
+      <div className="game-dock" data-up={showDock ? "" : undefined} inert={!showDock} onClickCapture={toList}>
         <div className="game-dock__statuses"><Segments label="按状态筛选" current={current}>{statusLinks}</Segments></div>
         {platformLinks ? <><span className="game-dock__rule" aria-hidden="true" /><Segments label="按平台筛选" current={platform ?? "all"} variant="lift">{platformLinks}</Segments></> : null}
       </div>

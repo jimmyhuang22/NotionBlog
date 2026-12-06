@@ -40,19 +40,45 @@ export function LibraryDetailLoading() {
       </div>
     </div>
   );
-  // A game's page opens on its wide art with the side column under it (2026-11-19); the wait keeps that shape.
+  // A game's page opens on its full-width dark band and a two-column card layout (2026-11-24); hold the same band height and card outlines so nothing jumps when the page arrives.
   return (
     <div className="page-loading" role="status" aria-label="正在加载">
-      <div className="game-band game-band--plain work-loading">
+      <div className="game-band game-band--loading work-loading">
         <div className="wrap game-band__in">
           <nav className="crumbs" aria-hidden="true"><span className="skeleton work-loading__crumb" /></nav>
-          <div className="game-band__text"><span className="skeleton work-loading__title" /></div>
+          <div className="game-band__text">
+            <span className="skeleton work-loading__title" />
+            <div className="game-band__platforms" aria-hidden="true">
+              <span className="skeleton game-loading__chip" />
+              <span className="skeleton game-loading__chip" />
+            </div>
+          </div>
         </div>
       </div>
       <div className="wrap">
-        <div className="work-game work-loading">
-          <aside className="work-game__side">{lines}</aside>
-          <div className="work-game__main">{lines}</div>
+        <div className="work-game work-loading" aria-hidden="true">
+          <aside className="work-game__side">
+            <section className="card game-card game-record">
+              <span className="skeleton game-loading__head" />
+              <span className="skeleton work-loading__line" style={{ width: "58%" }} />
+              <span className="skeleton work-loading__line" style={{ width: "42%" }} />
+            </section>
+            <section className="card game-card game-about">
+              <span className="skeleton game-loading__head" />
+              <span className="skeleton work-loading__line" style={{ width: "74%" }} />
+              <span className="skeleton work-loading__line" style={{ width: "52%" }} />
+            </section>
+          </aside>
+          <div className="work-game__main">
+            <section className="card game-card game-card--dates">
+              <span className="skeleton work-loading__line" style={{ width: "86%" }} />
+              <span className="skeleton work-loading__line" style={{ width: "62%" }} />
+            </section>
+            <section className="card game-card game-panel">
+              <span className="skeleton game-loading__head" />
+              {lines}
+            </section>
+          </div>
         </div>
       </div>
     </div>

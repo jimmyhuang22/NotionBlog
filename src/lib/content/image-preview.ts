@@ -20,3 +20,9 @@ export function gameDetailArtwork(image: ImageAsset): { standard: string; deskto
     websiteV2MediaPath.exec(image.src)?.[0] === image.src ? `${image.src}?thumbnail=1920` : null;
   return { standard: imagePreviewSrc(image, 1600), desktop };
 }
+
+/** Pick the exact detail artwork URL the current viewport will render, for prewarming before navigation. */
+export function gameDetailArtworkForViewport(image: ImageAsset, isDesktop: boolean): string {
+  const artwork = gameDetailArtwork(image);
+  return isDesktop && artwork.desktop ? artwork.desktop : artwork.standard;
+}
