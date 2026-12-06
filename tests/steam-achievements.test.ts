@@ -25,7 +25,8 @@ const policy = { mode: "fixed-allowlist", approvedAt: observed, steamId, reviewe
 test("Steam uses explicit scope, public icons, and local unlock dates while hiding locked spoilers", async () => {
   const original = await sharp({ create: { width: 2, height: 3, channels: 3, background: "white" } }).png().toBuffer();
   const icon = `https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/${appId}/${"a".repeat(40)}.png`;
-  const resolvedHiddenIcon = icon.replace(/a{40}/, "b".repeat(40));
+  const resolvedHiddenIcon = icon.replace(/a{40}/, "UNLOCKED_Achievement");
+  const movedHiddenIcon = `https://shared.fastly.steamstatic.com/community_assets/images/apps/${appId}/UNLOCKED_Achievement.png`;
   const redactedIcon = icon.replace(/a{40}/, "c".repeat(40));
   const requests: string[] = [];
   const read = async (input: URL | string | Request, init?: RequestInit) => {
@@ -48,6 +49,7 @@ test("Steam uses explicit scope, public icons, and local unlock dates while hidi
         { name: "open", percent: "8.754" }, { name: "hidden", percent: 0.6 },
       ] } });
     }
+    if (url.href === resolvedHiddenIcon) return new Response(null, { status: 404 });
     return new Response(Uint8Array.from(original));
   };
 
@@ -61,6 +63,8 @@ test("Steam uses explicit scope, public icons, and local unlock dates while hidi
   assert.equal(earnedHidden.earnedDate, null);
   assert.equal(earnedHidden.name, "已解锁的隐藏成就");
   assert.ok(earnedHidden.icon);
+  assert.ok(requests.includes(resolvedHiddenIcon));
+  assert.ok(requests.includes(movedHiddenIcon));
   assert.deepEqual(locked, { id: locked.id, detail: null, earned: false, earnedDate: null,
     hidden: true, name: null, icon: null, rarityPercent: null });
   assert.ok(!requests.includes(redactedIcon));

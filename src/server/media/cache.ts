@@ -30,7 +30,7 @@ export function cacheableMediaHeaders(headers: Record<string, string>): Record<s
 /** Acceptance keeps APIs/errors no-store and admits only the reviewed image exception. */
 export function hasSafeMediaCachePolicy(response: Response, requestPath: string): boolean {
   const directives = (response.headers.get("Cache-Control") ?? "").toLowerCase().split(",").map(x => x.trim());
-  const pathname = new URL(requestPath, "https://example.invalid").pathname;
+  const { pathname, searchParams } = new URL(requestPath, "https://example.invalid");
   const browserPolicy = directives.sort().join(",");
   if (response.headers.get("X-Content-Cache-Policy") === "nb-public-cache-v1") {
     const managed = response.headers.get("Vercel-CDN-Cache-Control");
@@ -50,6 +50,13 @@ export function hasSafeMediaCachePolicy(response: Response, requestPath: string)
   });
   if (!sharedCachesDisabled) return false;
   if (directives.includes("no-store")) return true;
+  if (response.status === 304 && /^\/media\/v2\/a1\.[a-f0-9]{64}$/.test(pathname)) {
+    return browserPolicy === "max-age=86400,must-revalidate,private" &&
+      response.headers.get("CDN-Cache-Control") === "no-store" &&
+      /^"dm1-[a-f0-9]{64}"$/.test(response.headers.get("ETag") ?? "") &&
+      (searchParams.size === 0 ||
+        (searchParams.size === 1 && /^(400|800|1600|1920)$/.test(searchParams.get("thumbnail") ?? "")));
+  }
   if (/^\/media\/social\/s3\.(?:publication|collection)\.[a-f0-9]{64}\.[a-f0-9]{64}$/.test(pathname)) {
     return [200, 304].includes(response.status) &&
       directives.sort().join(",") === "max-age=86400,must-revalidate,private" &&

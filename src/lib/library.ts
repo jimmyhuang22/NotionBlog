@@ -22,7 +22,7 @@ export interface LibrarySection {
 export const librarySections: Record<string, LibrarySection> = {
   movies: { kind: "movie", label: "影视", unit: "部", tabs: [["watched", "看过"], ["wishlist", "想看"]], defaultStatus: "watched" },
   books: { kind: "book", label: "书籍", unit: "本", tabs: [["reading", "在读"], ["read", "已读"], ["wishlist", "想读"], ["given-up", "弃读"]], defaultStatus: "read" },
-  games: { kind: "game", label: "游戏", unit: "款", tabs: [["playing", "在玩"], ["completed", "通关"], ["wishlist", "想玩"]], defaultStatus: "completed" },
+  games: { kind: "game", label: "游戏", unit: "款", tabs: [["playing", "在玩"], ["completed", "通关"], ["platinumed", "白金"], ["wishlist", "想玩"]], defaultStatus: "completed" },
 };
 
 export type LibraryOrder = "date-asc";

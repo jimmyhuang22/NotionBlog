@@ -1,5 +1,5 @@
 import { publicCacheEnabled } from "../../../../server/public-cache/policy.ts";
-import { withPublicHttp } from "../../../../server/public-cache/http.ts";
+import { publicHttpResponse } from "../../../../server/public-cache/http.ts";
 import { getDatabaseRuntime } from "../../../../server/database/runtime.ts";
 import { websiteMediaResponse } from "../../../../server/database/website-media.ts";
 import { contentErrorResponse } from "../../../../lib/content/http.ts";
@@ -17,16 +17,9 @@ import { displayMediaResponse, displayWidth } from "../../../../server/self-host
 import { databaseDisplayResponse } from "../../../../server/media/display.ts";
 import { DisplayError } from "../../../../server/database/display.ts";
 export const runtime="nodejs";
-async function readMedia(request:Request,context:{params:Promise<{assetId:string}>}) {
-
-  if(process.env.CONTENT_PROVIDER!=="database"||process.env.DATABASE_CONTENT_VERSION!=="2")return new Response(null,{status:404,headers:{"Cache-Control":"private, no-store"}});
-  try {
-    const {assetId}=await context.params;
-    const {db,thumbnailDb,storage,thumbnailStorage,publishedThumbnail,displayStore,cloudDisplay}=getDatabaseRuntime();
+async function readOtherMedia(request: Request, assetId: string, database: ReturnType<typeof getDatabaseRuntime>) {
+    const {db,thumbnailDb,storage,thumbnailStorage,publishedThumbnail,cloudDisplay}=database;
     if(cloudDisplay)return await withMediaReadBudget(request.signal,()=>databaseDisplayResponse(assetId,displayWidth(request.url),{read:cloudDisplay.read,storage}));
-    if(displayStore)return await withMediaReadBudget(request.signal,()=>displayMediaResponse(assetId,displayWidth(request.url),{
-      qualify:id=>readThumbnail(thumbnailDb,"v2",id,400),store:displayStore,
-    }));
     if(mediaProvider(process.env.MEDIA_PROVIDER)==="notion"){
       let notion:ReturnType<typeof getNotionRuntime>|undefined;
       const ports = {version:"v2",read:id=>readWebsiteMediaSource(db,id),resolve:binding=>{
@@ -48,7 +41,28 @@ async function readMedia(request:Request,context:{params:Promise<{assetId:string
       }
       return await websiteMediaResponse(assetId,db,storage);
     });
-  }catch(error){return contentErrorResponse(error instanceof DisplayError?new ContentServiceError("CONTENT_UNAVAILABLE","The display image is unavailable."):error);}
 }
 
-export const GET = withPublicHttp("media", readMedia);
+export async function GET(request: Request, context: {params: Promise<{assetId: string}>}) {
+  if(process.env.CONTENT_PROVIDER!=="database"||process.env.DATABASE_CONTENT_VERSION!=="2")return new Response(null,{status:404,headers:{"Cache-Control":"private, no-store"}});
+  const privateDiskDisplay = process.env.MEDIA_DELIVERY_MODE === "display-only" && process.env.STORAGE_PROVIDER === "private-disk";
+  try {
+    const {assetId}=await context.params;
+    const database=getDatabaseRuntime();
+    const {displayStore,thumbnailDb,cloudDisplay,storage}=database;
+    const ifNoneMatch = request.headers.get("if-none-match");
+    // Both private-disk display paths own their cache policy and bypass the shared-cache wrapper.
+    if (displayStore) return await withMediaReadBudget(request.signal, () => displayMediaResponse(assetId, displayWidth(request.url), {
+      qualify: id => readThumbnail(thumbnailDb, "v2", id, 400), store: displayStore, ifNoneMatch,
+    }));
+    if (privateDiskDisplay && cloudDisplay) return await withMediaReadBudget(request.signal, () => databaseDisplayResponse(assetId, displayWidth(request.url), {
+      read: cloudDisplay.read, storage, ifNoneMatch,
+    }));
+    return await publicHttpResponse(request, await readOtherMedia(request, assetId, database), "media");
+  } catch (error) {
+    const response = contentErrorResponse(error instanceof DisplayError
+      ? new ContentServiceError("CONTENT_UNAVAILABLE", "The display image is unavailable.") : error);
+    if (privateDiskDisplay || process.env.SELF_HOSTED_MEDIA_MODE === "display-only") response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+}

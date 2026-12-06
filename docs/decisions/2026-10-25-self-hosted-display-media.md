@@ -1,4 +1,5 @@
 # 2026-10-25：自托管只交付展示图片
+状态：成功响应的初期 no-store 策略已由[展示图私有浏览器缓存决定](2026-12-07-self-hosted-display-media-cache.md)取代。读取前后校验继续适用。
 
 用户确认先完成整轮离线后端实现，并准备Claude前端交接。此决定补充[独立自托管入口](2026-10-25-self-hosted-runtime.md)及既有缩略图规则：只在专用自托管入口显式开启display-only时采用新规则，普通开发、Vercel及原COS/Notion路径继续沿用原配置。
 

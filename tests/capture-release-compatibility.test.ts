@@ -156,7 +156,7 @@ for (const path of ["database/capture-proof-compatibility.json", "database/captu
       : pair.path === "src/server/database/cos-config.ts"
         ? "75314feb52e05f2fa6606698e38c9e9abf51cc2ecc12267e71b80e83cb9b866f"
       : pair.path === "src/app/media/v2/[assetId]/route.ts"
-        ? "bd5c755850f3c3e4122cc93df4b5b224d9aeec7c13ef81f095a3c26a37961d8c"
+        ? "076ace595be08bcc7e92b39913985e02cf97c993ad8065497354e8e087f3aa9a"
       : pair.path === "src/server/database/runtime.ts"
         ? "17d58115c601c4d4195c15b307f6a76bff3ab926cadcab9ed29beeff0fc6ac14"
       : pair.path === "src/server/media/thumbnail.ts"

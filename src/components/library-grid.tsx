@@ -6,13 +6,13 @@ import type { ImageAsset, Page } from "../../contracts/content.ts";
 import { gameDetailArtworkForViewport, gameDetailDesktopMedia, imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { dateParts, rangeLabel, ratingLabel } from "../lib/format.ts";
 import { runsBy } from "../lib/runs.ts";
-import { cardParts, cardTimeLabel, coverBadge, gameCaseFace, gamePlatformCategories, gameYearFacts, itemDate, knownStatusLabel, platformChips, workSentence, type GamePlatformIcon, type LibraryItem, type LibraryOrder } from "../lib/library.ts";
+import { cardParts, cardTimeLabel, coverBadge, gameCaseFace, gameYearFacts, itemDate, knownStatusLabel, platformChips, workSentence, type GamePlatformIcon, type LibraryItem, type LibraryOrder } from "../lib/library.ts";
 import type { Game } from "../../contracts/content.ts";
 import { LinkPending } from "./link-pending";
 import { ListTail } from "./list-tail";
 import { GameCase } from "./game-case";
 import { GamePlatformIconMark } from "./game-tag";
-import { gamePlatformCategory, selectGameCasePlatform } from "../lib/content/game-case.ts";
+import { PlatinumCup } from "./trophy-marks";
 import { playWall } from "./game-wall-motion";
 import { pagingMessage, usePagedList } from "./use-paged-list";
 import { useImageFailure } from "./use-image-failure";
@@ -179,10 +179,12 @@ function useYearRings(line: { current: HTMLDivElement | null }, structureKey: st
  * empty. A list in one run (a wishlist, or an address narrowed to one year) is one part under its own name. A
  * pointer on a case lifts it and brings its name up inside it, the rest of the wall untouched (丙).
  */
-function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClass, itemStyle }: {
+function GameWall({ groups, yearCounts, unit, oneFamily, hideClearStatus, arriving, run, itemClass, itemStyle }: {
   groups: Group[]; yearCounts?: Record<string, number>; unit: string;
   /** The list is one platform family already, so a year does not count its platforms. */
   oneFamily: boolean;
+  /** On the "通关" tab, omit the redundant "通关" corner pill on ordinary cleared games so platinum cases stand out. */
+  hideClearStatus: boolean;
   /** This list replaces another on the page (a status or platform chosen): it plays the change (game-wall-motion.ts). */
   arriving: boolean;
   /** The name and count of a list in one run, which has no years to write. */
@@ -192,8 +194,8 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
   const line = useRef<HTMLDivElement>(null);
   const structureKey = groups.map(group => `${group.key}:${group.items[0]?.id ?? ""}:${group.items.length}`).join("|");
   useYearRings(line, structureKey);
-  // Load the first visible row of cases eagerly instead of waiting for intersection.
-  const eagerIds = new Set(groups[0]?.items.slice(0, 6).map(item => item.id) ?? []);
+  // Load the first screen's visible cases across the top years eagerly instead of waiting for intersection.
+  const eagerIds = new Set(groups.flatMap(group => group.items).slice(0, 12).map(item => item.id));
   // A list that replaces another plays the change once, as it lands (乙, 2026-11-25).
   useLayoutEffect(() => {
     if (arriving && line.current) playWall(line.current);
@@ -204,7 +206,7 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
     const ratio = gameCaseFace(item).ratio;
     return (
       <WorkLink key={item.id} href={item.href} cover={item.cover} kind="game" className={itemClass(item)} style={{ ...itemStyle(item), "--case-ratio": ratio } as CSSProperties}>
-        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} overlay={<span className="game-case__name" aria-hidden="true">{item.title}</span>} />
+        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} hideClearStatus={hideClearStatus} overlay={<span className="game-case__name" aria-hidden="true">{item.title}</span>} />
         <span className="library__name">
           <span className="library__title">{item.title}</span>
           <CaseLine game={item} />
@@ -217,11 +219,13 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
     if (item.kind !== "game") return null;
     const face = gameCaseFace(item);
     const time = cardTimeLabel(item.playedTime);
+    const isPlatinum = item.status === "platinumed";
+    const showBadge = face.status && !(hideClearStatus && item.status === "clear");
     return (
       <WorkLink key={item.id} href={item.href} cover={item.cover} kind="game" className={`${itemClass(item)} game-feature`} style={{ ...itemStyle(item), "--case-ratio": face.ratio } as CSSProperties}>
-        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} />
+        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} hideClearStatus={hideClearStatus} />
         <span className="game-feature__text">
-          {face.status ? <span className={item.status === "platinumed" ? "game-feature__badge game-feature__badge--platinum" : "game-feature__badge"}>{face.status}</span> : null}
+          {showBadge ? <span className={isPlatinum ? "game-feature__badge game-feature__badge--platinum" : "game-feature__badge"}>{isPlatinum ? <PlatinumCup className="game-feature__cup" /> : null}<span>{face.status}</span></span> : null}
           <span className="game-feature__title">{item.title}</span>
           <span className="game-feature__facts">
             {time ? <span>已玩 <b>{time}</b></span> : null}
@@ -243,6 +247,8 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
         const games = group.items.filter((item): item is Game => item.kind === "game");
         const whole = count !== null && games.length >= count;
         const facts = whole ? gameYearFacts(games) : null;
+        // Decide the 1-2 game feature layout from the known year count right away so paging never morphs an earlier year.
+        const isFew = count !== null && count <= 2 && games.length <= 2;
         return (
           <section key={`${group.key}:${group.items[0]?.id}`} className={group.label === null ? "game-year game-year--run" : "game-year"}>
             <div className="game-year__mark">
@@ -256,38 +262,13 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
                 </p>
               ) : null}
             </div>
-            {whole && games.length <= 2 ? <div className="game-year__few">{group.items.map(feature)}</div>
-              : group.key === "unknown" && !oneFamily && games.length > 12 ? <div>{undatedRows(games).map(row => (
-                <div key={row.key} className="game-year__sub">
-                  <h3 className="game-year__sub-head">{row.icon ? <GamePlatformIconMark icon={row.icon} /> : null}{row.label}<small>{row.items.length} 款</small></h3>
-                  <div className="library__wall">{row.items.map(card)}</div>
-                </div>
-              ))}</div>
+            {isFew ? <div className="game-year__few">{group.items.map(feature)}</div>
               : <div className="library__wall">{group.items.map(card)}</div>}
           </section>
         );
       })}
     </div>
   );
-}
-
-/**
- * The undated part of a long list in rows by the platform each case is printed for (甲, 2026-11-25), in the order of the
- * platform filter above it, left to right: Switch (with Switch 2 and 3DS, as the filter counts them), PlayStation, Steam,
- * PC, then anything else. A case that pages in later joins the end of its row.
- */
-function undatedRows(games: Game[]): { key: string; label: string; icon: GamePlatformIcon | null; items: Game[] }[] {
-  const rows = new Map<string, Game[]>();
-  for (const game of games) {
-    const printed = selectGameCasePlatform(game);
-    const key = (printed ? gamePlatformCategory(printed) : undefined) ?? "other";
-    rows.set(key, [...rows.get(key) ?? [], game]);
-  }
-  return [...gamePlatformCategories.map(entry => entry.key), "other"].flatMap(key => {
-    const items = rows.get(key);
-    const entry = gamePlatformCategories.find(category => category.key === key);
-    return items?.length ? [{ key, label: entry?.label ?? "其他", icon: entry ? entry.key : null, items }] : [];
-  });
 }
 
 const gamePlatformName = (icon: GamePlatformIcon) => ({ switch: "Switch", playstation: "PlayStation", steam: "Steam", pc: "PC", "3ds": "3DS" })[icon];
@@ -329,7 +310,7 @@ export function LibraryGrid({ kind, status, platform = null, year = null, order 
     <>
       {restarted ? <p className="notice" role="status" style={{ marginBottom: 20 }}>列表有更新，已从头重新加载。</p> : null}
       {kind === "game" ? (
-        <GameWall groups={groupByYear(items, timeZone, year !== null)} yearCounts={yearCounts} unit={unit} oneFamily={platform !== null} arriving={arriving}
+        <GameWall groups={groupByYear(items, timeZone, year !== null)} yearCounts={yearCounts} unit={unit} oneFamily={platform !== null} hideClearStatus={status === "completed"} arriving={arriving}
           run={year ? { label: year === "undated" ? "无日期" : year, count: yearCounts?.[year] ?? total } : { label: runLabel ?? "全部", count: total }}
           itemClass={item => appended.has(item.id) ? "library__item is-appended" : arriving && firstRows.has(item.id) ? "library__item is-arriving" : "library__item"}
           itemStyle={item => (arriving && firstRows.has(item.id) ? arrivalStyle(firstRows.get(item.id)!) : {})} />
