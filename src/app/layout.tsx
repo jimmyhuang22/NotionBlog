@@ -26,6 +26,7 @@ import "./timeline.css";
 import "./prose.css";
 import "./study.css";
 import "./library.css";
+import "./games.css";
 import "./motion.css";
 import "./skins.css";
 
