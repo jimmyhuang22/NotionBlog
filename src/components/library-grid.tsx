@@ -12,6 +12,7 @@ import { LinkPending } from "./link-pending";
 import { ListTail } from "./list-tail";
 import { GameCase } from "./game-case";
 import { GamePlatformIconMark } from "./game-tag";
+import { PlatinumCup } from "./trophy-marks";
 import { playWall } from "./game-wall-motion";
 import { pagingMessage, usePagedList } from "./use-paged-list";
 import { useImageFailure } from "./use-image-failure";
@@ -178,10 +179,12 @@ function useYearRings(line: { current: HTMLDivElement | null }, structureKey: st
  * empty. A list in one run (a wishlist, or an address narrowed to one year) is one part under its own name. A
  * pointer on a case lifts it and brings its name up inside it, the rest of the wall untouched (丙).
  */
-function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClass, itemStyle }: {
+function GameWall({ groups, yearCounts, unit, oneFamily, hideClearStatus, arriving, run, itemClass, itemStyle }: {
   groups: Group[]; yearCounts?: Record<string, number>; unit: string;
   /** The list is one platform family already, so a year does not count its platforms. */
   oneFamily: boolean;
+  /** On the "通关" tab, omit the redundant "通关" corner pill on ordinary cleared games so platinum cases stand out. */
+  hideClearStatus: boolean;
   /** This list replaces another on the page (a status or platform chosen): it plays the change (game-wall-motion.ts). */
   arriving: boolean;
   /** The name and count of a list in one run, which has no years to write. */
@@ -203,7 +206,7 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
     const ratio = gameCaseFace(item).ratio;
     return (
       <WorkLink key={item.id} href={item.href} cover={item.cover} kind="game" className={itemClass(item)} style={{ ...itemStyle(item), "--case-ratio": ratio } as CSSProperties}>
-        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} overlay={<span className="game-case__name" aria-hidden="true">{item.title}</span>} />
+        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} hideClearStatus={hideClearStatus} overlay={<span className="game-case__name" aria-hidden="true">{item.title}</span>} />
         <span className="library__name">
           <span className="library__title">{item.title}</span>
           <CaseLine game={item} />
@@ -216,11 +219,13 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
     if (item.kind !== "game") return null;
     const face = gameCaseFace(item);
     const time = cardTimeLabel(item.playedTime);
+    const isPlatinum = item.status === "platinumed";
+    const showBadge = face.status && !(hideClearStatus && item.status === "clear");
     return (
       <WorkLink key={item.id} href={item.href} cover={item.cover} kind="game" className={`${itemClass(item)} game-feature`} style={{ ...itemStyle(item), "--case-ratio": face.ratio } as CSSProperties}>
-        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} />
+        <GameCase game={item} priority={eagerIds.has(item.id) ? "eager" : "lazy"} hideClearStatus={hideClearStatus} />
         <span className="game-feature__text">
-          {face.status ? <span className={item.status === "platinumed" ? "game-feature__badge game-feature__badge--platinum" : "game-feature__badge"}>{face.status}</span> : null}
+          {showBadge ? <span className={isPlatinum ? "game-feature__badge game-feature__badge--platinum" : "game-feature__badge"}>{isPlatinum ? <PlatinumCup className="game-feature__cup" /> : null}<span>{face.status}</span></span> : null}
           <span className="game-feature__title">{item.title}</span>
           <span className="game-feature__facts">
             {time ? <span>已玩 <b>{time}</b></span> : null}
@@ -305,7 +310,7 @@ export function LibraryGrid({ kind, status, platform = null, year = null, order 
     <>
       {restarted ? <p className="notice" role="status" style={{ marginBottom: 20 }}>列表有更新，已从头重新加载。</p> : null}
       {kind === "game" ? (
-        <GameWall groups={groupByYear(items, timeZone, year !== null)} yearCounts={yearCounts} unit={unit} oneFamily={platform !== null} arriving={arriving}
+        <GameWall groups={groupByYear(items, timeZone, year !== null)} yearCounts={yearCounts} unit={unit} oneFamily={platform !== null} hideClearStatus={status === "completed"} arriving={arriving}
           run={year ? { label: year === "undated" ? "无日期" : year, count: yearCounts?.[year] ?? total } : { label: runLabel ?? "全部", count: total }}
           itemClass={item => appended.has(item.id) ? "library__item is-appended" : arriving && firstRows.has(item.id) ? "library__item is-arriving" : "library__item"}
           itemStyle={item => (arriving && firstRows.has(item.id) ? arrivalStyle(firstRows.get(item.id)!) : {})} />
