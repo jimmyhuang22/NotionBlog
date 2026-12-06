@@ -6,6 +6,7 @@ import { imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { cardTimeLabel, gameCaseFace, type GameCaseFace } from "../lib/library.ts";
 import { PlayStationBandMark, Switch2BandMark, SwitchTile, ThreeDsBand } from "./game-case-marks";
 import { GamePlatformIconMark } from "./game-tag";
+import { PlatinumCup } from "./trophy-marks";
 import { useFadeIn } from "./use-fade-in";
 import { useImageFailure } from "./use-image-failure";
 
@@ -134,16 +135,23 @@ function CaseTop({ face, status }: { face: GameCaseFace; status: ReactNode }) {
  * (top right corner of the art on Switch and 3DS); the upright original
  * art below, the time played in its lower left corner. Decorative inside its link, which carries the title.
  */
-export function GameCase({ game, overlay, priority = "lazy" }: { game: Game; overlay?: ReactNode; priority?: CaseImagePriority }) {
+export function GameCase({ game, overlay, priority = "lazy", hideClearStatus = false }: { game: Game; overlay?: ReactNode; priority?: CaseImagePriority; hideClearStatus?: boolean }) {
   const caseFace = gameCaseFace(game);
   const model = game.boxArtLayout?.playStationModel;
   const face = caseFace.look === "ps" && game.boxArt && model
     ? { ...caseFace, look: model === "PS4" ? "ps4" as const : "ps5" as const }
     : caseFace;
   const time = cardTimeLabel(game.playedTime);
-  const status = face.status ? <span className={`game-case__status${game.status === "platinumed" ? " game-case__status--platinum" : ""}`}>{face.status}</span> : null;
+  const isPlatinum = game.status === "platinumed";
+  const showStatus = face.status && !(hideClearStatus && game.status === "clear");
+  const status = showStatus ? (
+    <span className={`game-case__status${isPlatinum ? " game-case__status--platinum" : ""}`}>
+      {isPlatinum ? <PlatinumCup className="game-case__cup" /> : null}
+      <span>{face.status}</span>
+    </span>
+  ) : null;
   return (
-    <span className="game-case" data-tone={face.tone} data-look={face.look ?? undefined} style={{ "--case-ratio": face.ratio } as CSSProperties}>
+    <span className="game-case" data-tone={face.tone} data-look={face.look ?? undefined} data-platinum={isPlatinum ? "" : undefined} style={{ "--case-ratio": face.ratio } as CSSProperties}>
       <span className="game-case__shell">
         <span className="game-case__insert">
           <CaseTop face={face} status={status} />
