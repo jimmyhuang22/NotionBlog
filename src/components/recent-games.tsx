@@ -87,12 +87,14 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
 
   // The page takes the stage's colour too, via registered RGB channels so the ambient wash cross-fades smoothly.
   const stage = useRef<HTMLElement>(null);
+  const activeSrc = artOf(game);
+  const activeTint = activeSrc ? tint : null;
   useEffect(() => {
     const page = stage.current?.closest<HTMLElement>(".game-page");
     if (!page) return;
-    if (tint) {
-      page.style.setProperty("--stage-tint", tint);
-      const [r, g, b] = tint.split(/\s+/u);
+    if (activeTint) {
+      page.style.setProperty("--stage-tint", activeTint);
+      const [r, g, b] = activeTint.split(/\s+/u);
       if (r && g && b) {
         page.style.setProperty("--wash-r", r);
         page.style.setProperty("--wash-g", g);
@@ -104,15 +106,14 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
       page.style.removeProperty("--wash-g");
       page.style.removeProperty("--wash-b");
     }
-  }, [tint]);
+  }, [activeTint]);
 
   useEffect(() => {
-    const src = artOf(game);
+    if (!activeSrc) return;
     let live = true;
-    if (src) void readTint(src).then(value => { if (live) setTint(value); });
-    else setTint(null);
+    void readTint(activeSrc).then(value => { if (live) setTint(value); });
     return () => { live = false; };
-  }, [game]);
+  }, [activeSrc]);
 
   // Prewarm the remaining stage covers and their tints while idle, so switching feels instant.
   useEffect(() => {
@@ -206,7 +207,7 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
     onPointerDown: () => warmStageDetailCover(game.cover),
   };
   return (
-    <section ref={stage} className="stage" aria-label="最近在玩" style={tint ? { "--tint": tint } as CSSProperties : undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <section ref={stage} className="stage" aria-label="最近在玩" style={activeTint ? { "--tint": activeTint } as CSSProperties : undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {ground.layers.map((src, index) => (
         <div key={index} className="stage__ground" data-on={ground.on === index ? "" : undefined} style={src ? { backgroundImage: `url("${src}")` } : undefined} aria-hidden="true" />
       ))}

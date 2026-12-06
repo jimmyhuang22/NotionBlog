@@ -16,6 +16,8 @@ import { readYear, yearTabs } from "@/lib/year-filter";
 import { isEnabledContentKind } from "../../../../config/features.ts";
 
 const PAGE_SIZE = 24;
+// Games load 50 per page (the list endpoint's max) so shorter statuses arrive whole and long lists split fewer years.
+const GAME_PAGE_SIZE = 50;
 
 type Props = { params: Promise<{ type: string }>; searchParams: Promise<{ status?: string | string[]; order?: string | string[]; year?: string | string[]; platform?: string | string[] }> };
 
@@ -35,8 +37,9 @@ export default async function LibraryPage({ params, searchParams }: Props) {
   const asked = readYear(requested.year);
   // Games only: one platform family, or every platform.
   const platform = section.kind === "game" ? readGamePlatform(requested.platform) : null;
+  const pageSize = section.kind === "game" ? GAME_PAGE_SIZE : PAGE_SIZE;
   const { page: initial, years, year } = await readLibraryFirstPage(section.kind, {
-    limit: PAGE_SIZE, ...(status ? { status } : {}), ...(platform ? { platform } : {}), ...(asked === null ? {} : { year: asked }), ...(order ? { order } : {}),
+    limit: pageSize, ...(status ? { status } : {}), ...(platform ? { platform } : {}), ...(asked === null ? {} : { year: asked }), ...(order ? { order } : {}),
   });
   const selected = year === null ? null : String(year);
   const tabs = section.tabs;
@@ -76,7 +79,7 @@ export default async function LibraryPage({ params, searchParams }: Props) {
             return count || entry.key === platform ? [{ value: entry.key, label: entry.label, count: count ?? 0, href: libraryHref(type, status, order, null, entry.key) }] : [];
           }),
         ] : null} />
-      <LibraryGrid key={`${listKey}:${platform ?? "all"}`} kind={section.kind} status={status} platform={platform} year={selected} order={order} unit={section.unit} initial={initial} pageSize={PAGE_SIZE} timeZone={timeZone}
+      <LibraryGrid key={`${listKey}:${platform ?? "all"}`} kind={section.kind} status={status} platform={platform} year={selected} order={order} unit={section.unit} initial={initial} pageSize={pageSize} timeZone={timeZone}
         yearCounts={yearCounts} runLabel={tabs.find(([value]) => value === status)?.[1] ?? section.label}
         emptyPlatform={platform ? { label: gamePlatformCategories.find(entry => entry.key === platform)?.label ?? platform, allHref: libraryHref(type, status, order, null, null) } : null} />
     </div>

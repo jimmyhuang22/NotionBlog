@@ -6,13 +6,12 @@ import type { ImageAsset, Page } from "../../contracts/content.ts";
 import { gameDetailArtworkForViewport, gameDetailDesktopMedia, imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { dateParts, rangeLabel, ratingLabel } from "../lib/format.ts";
 import { runsBy } from "../lib/runs.ts";
-import { cardParts, cardTimeLabel, coverBadge, gameCaseFace, gamePlatformCategories, gameYearFacts, itemDate, knownStatusLabel, platformChips, workSentence, type GamePlatformIcon, type LibraryItem, type LibraryOrder } from "../lib/library.ts";
+import { cardParts, cardTimeLabel, coverBadge, gameCaseFace, gameYearFacts, itemDate, knownStatusLabel, platformChips, workSentence, type GamePlatformIcon, type LibraryItem, type LibraryOrder } from "../lib/library.ts";
 import type { Game } from "../../contracts/content.ts";
 import { LinkPending } from "./link-pending";
 import { ListTail } from "./list-tail";
 import { GameCase } from "./game-case";
 import { GamePlatformIconMark } from "./game-tag";
-import { gamePlatformCategory, selectGameCasePlatform } from "../lib/content/game-case.ts";
 import { playWall } from "./game-wall-motion";
 import { pagingMessage, usePagedList } from "./use-paged-list";
 import { useImageFailure } from "./use-image-failure";
@@ -192,8 +191,8 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
   const line = useRef<HTMLDivElement>(null);
   const structureKey = groups.map(group => `${group.key}:${group.items[0]?.id ?? ""}:${group.items.length}`).join("|");
   useYearRings(line, structureKey);
-  // Load the first visible row of cases eagerly instead of waiting for intersection.
-  const eagerIds = new Set(groups[0]?.items.slice(0, 6).map(item => item.id) ?? []);
+  // Load the first screen's visible cases across the top years eagerly instead of waiting for intersection.
+  const eagerIds = new Set(groups.flatMap(group => group.items).slice(0, 12).map(item => item.id));
   // A list that replaces another plays the change once, as it lands (乙, 2026-11-25).
   useLayoutEffect(() => {
     if (arriving && line.current) playWall(line.current);
@@ -243,6 +242,8 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
         const games = group.items.filter((item): item is Game => item.kind === "game");
         const whole = count !== null && games.length >= count;
         const facts = whole ? gameYearFacts(games) : null;
+        // Decide the 1-2 game feature layout from the known year count right away so paging never morphs an earlier year.
+        const isFew = count !== null && count <= 2 && games.length <= 2;
         return (
           <section key={`${group.key}:${group.items[0]?.id}`} className={group.label === null ? "game-year game-year--run" : "game-year"}>
             <div className="game-year__mark">
@@ -256,38 +257,13 @@ function GameWall({ groups, yearCounts, unit, oneFamily, arriving, run, itemClas
                 </p>
               ) : null}
             </div>
-            {whole && games.length <= 2 ? <div className="game-year__few">{group.items.map(feature)}</div>
-              : group.key === "unknown" && !oneFamily && games.length > 12 ? <div>{undatedRows(games).map(row => (
-                <div key={row.key} className="game-year__sub">
-                  <h3 className="game-year__sub-head">{row.icon ? <GamePlatformIconMark icon={row.icon} /> : null}{row.label}<small>{row.items.length} 款</small></h3>
-                  <div className="library__wall">{row.items.map(card)}</div>
-                </div>
-              ))}</div>
+            {isFew ? <div className="game-year__few">{group.items.map(feature)}</div>
               : <div className="library__wall">{group.items.map(card)}</div>}
           </section>
         );
       })}
     </div>
   );
-}
-
-/**
- * The undated part of a long list in rows by the platform each case is printed for (甲, 2026-11-25), in the order of the
- * platform filter above it, left to right: Switch (with Switch 2 and 3DS, as the filter counts them), PlayStation, Steam,
- * PC, then anything else. A case that pages in later joins the end of its row.
- */
-function undatedRows(games: Game[]): { key: string; label: string; icon: GamePlatformIcon | null; items: Game[] }[] {
-  const rows = new Map<string, Game[]>();
-  for (const game of games) {
-    const printed = selectGameCasePlatform(game);
-    const key = (printed ? gamePlatformCategory(printed) : undefined) ?? "other";
-    rows.set(key, [...rows.get(key) ?? [], game]);
-  }
-  return [...gamePlatformCategories.map(entry => entry.key), "other"].flatMap(key => {
-    const items = rows.get(key);
-    const entry = gamePlatformCategories.find(category => category.key === key);
-    return items?.length ? [{ key, label: entry?.label ?? "其他", icon: entry ? entry.key : null, items }] : [];
-  });
 }
 
 const gamePlatformName = (icon: GamePlatformIcon) => ({ switch: "Switch", playstation: "PlayStation", steam: "Steam", pc: "PC", "3ds": "3DS" })[icon];
