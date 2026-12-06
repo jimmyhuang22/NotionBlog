@@ -47,6 +47,25 @@ function setBody(source: SyntheticStudySource, key: number, text: string): void 
 compare("unchanged leaf", { signals: [13], check: result => {
   assert.equal(result.delta.upserts.length, 0); assert.equal(result.delta.withdrawals.length, 0);
 } });
+
+test("a note in a large course with imported ordinals does not republish its siblings", async () => {
+  const checkpoint = largeStudyCheckpoint(134, "wide");
+  for (const entry of checkpoint.entries) {
+    if (studyItem(entry).kind === "study-note") entry.record.evidence.ordinal += 697;
+  }
+  const target = id(1000);
+  const source = syntheticStudySource(checkpoint);
+  source.current.get(target)!.record.evidence.ordinal = 0;
+
+  const unchanged = await current.prepareStudyDelta(checkpoint, [target], source.source);
+  assert.equal(unchanged.upserts.length, 0);
+
+  setBody(source, 1000, "Changed body");
+  const edited = await current.prepareStudyDelta(checkpoint, [target], source.source);
+  assert.deepEqual(edited.upserts.map(entry => studyItem(entry).id), [target]);
+  assert.equal(edited.upserts[0].record.evidence.ordinal, 697);
+});
+
 compare("changed body", { signals: [13], mutate: source => setBody(source, 13, "Changed body"), check: result => {
   assert.deepEqual(result.delta.upserts.map(entry => studyItem(entry).id), [id(13)]);
 } });

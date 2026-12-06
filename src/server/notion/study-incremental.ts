@@ -188,7 +188,17 @@ export async function prepareStudyDelta(checkpoint:StudyCheckpoint,pageIds:strin
   for(const id of [...courses].sort()){
     const root=current.get(id);if(!root){directories.push({courseId:id,tree:null,pages:0,maxDepth:0});continue;}
     const notes=studyPreorder([...current.values()].filter(e=>item(e).kind==="study-note"&&course(e)===id).map(e=>({item:item(e) as StudyNote,override:e.override,bodyPosition:e.position??undefined})));
-    for(const [ordinal,note] of notes.entries())if(!frozenPageIds.has(note.id))current.get(note.id)!.record.evidence.ordinal=ordinal;
+    // A full collection can assign ordinals across courses. Preserve those values when this course's membership and order match.
+    const previousCount = [...before.values()].filter(entry => entry.record.evidence.courseId === id).length;
+    const previousOrdinals = notes.map(note => {
+      const evidence = before.get(note.id)?.record.evidence;
+      return evidence?.courseId === id ? evidence.ordinal : -1;
+    });
+    const preserveOrdinals = previousCount === notes.length && previousOrdinals.every((ordinal, position) =>
+      ordinal >= 0 && (position === 0 || previousOrdinals[position - 1] < ordinal));
+    for (const [position, note] of notes.entries()) {
+      if (!frozenPageIds.has(note.id)) current.get(note.id)!.record.evidence.ordinal = preserveOrdinals ? previousOrdinals[position] : position;
+    }
     const tree=studyTree(notes,id)!;
     const depth=(nodes:CourseTree["nodes"],level=1):number=>nodes.reduce((m,n)=>Math.max(m,level,depth(n.children??[],level+1)),0);
     directories.push({courseId:id,tree,pages:notes.length,maxDepth:depth(tree.nodes)});
