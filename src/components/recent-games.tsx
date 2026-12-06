@@ -65,6 +65,7 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
   const [prefetchHref, setPrefetchHref] = useState<string | null>(null);
   const resting = useRef<ReturnType<typeof setTimeout> | null>(null);
   const caseLink = useRef<HTMLAnchorElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
   const thumbs = useRef<(HTMLButtonElement | null)[]>([]);
   const from = useRef<DOMRect | null>(null);
   const words = useRef<HTMLDivElement>(null);
@@ -167,10 +168,18 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
     thumbs.current[to]?.focus();
   };
 
-  // Keep the selected thumbnail centred in the rail when switching by click, keyboard or swipe.
+  // Keep the selected thumbnail centred inside the rail only when the rail actually overflows;
+  // avoid scrollIntoView because it also scrolls overflow-clipped ancestors (like .stage) and the page.
   useEffect(() => {
     if (!mounted.current) { mounted.current = true; return; }
-    thumbs.current[chosen]?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", inline: "center", block: "nearest" });
+    const host = rail.current;
+    const item = thumbs.current[chosen];
+    if (!host || !item || host.scrollWidth <= host.clientWidth) return;
+    const hostBox = host.getBoundingClientRect();
+    const itemBox = item.getBoundingClientRect();
+    const max = host.scrollWidth - host.clientWidth;
+    const target = host.scrollLeft + (itemBox.left + itemBox.width / 2) - (hostBox.left + hostBox.width / 2);
+    host.scrollTo({ left: Math.max(0, Math.min(max, target)), behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [chosen]);
 
   const onTouchStart = (event: TouchEvent<HTMLElement>) => {
@@ -225,7 +234,7 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
             {status ? <li>{status}</li> : null}
           </ul>
         </div>
-        <div className="stage__rail" role="tablist" aria-label="最近在玩的游戏" onKeyDown={onKey}>
+        <div ref={rail} className="stage__rail" role="tablist" aria-label="最近在玩的游戏" onKeyDown={onKey}>
           {games.map((item, index) => (
             <button key={item.id} ref={node => { thumbs.current[index] = node; }} type="button" role="tab" id={`${base}-tab-${index}`} aria-controls={`${base}-panel`}
               aria-selected={index === chosen} tabIndex={index === chosen ? 0 : -1} aria-label={item.title} className="stage__thumb"
