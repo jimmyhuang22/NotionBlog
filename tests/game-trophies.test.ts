@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { earnedByMonth, earnedPlatinum, earnedWithin, missingTrophies, rarestEarned, rarityTier, readTrophyAnchor, recentEarned, setPercent, setPlatinum, trophyAnchors, trophyDay, trophyPlatformIcon, trophyPlatformTone, trophySetsOf, trophySpan, type Trophy } from "../src/lib/game-trophies.ts";
+import { earnedByMonth, earnedGradeCounts, earnedPlatinum, earnedWithin, missingTrophies, rarestEarned, rarityTier, readTrophyAnchor, recentEarned, setPercent, setPlatinum, sortEarnedByRarity, trophyAnchors, trophyDay, trophyPlatformIcon, trophyPlatformTone, trophySetsOf, trophySpan, type Trophy } from "../src/lib/game-trophies.ts";
 
 const counts = (earned: number, total: number) => ({ earned, total });
 const grades = { platinum: counts(0, 1), gold: counts(1, 3), silver: counts(4, 8), bronze: counts(10, 18) };
@@ -133,4 +133,18 @@ test("trophy anchors: one per set from the platform's letters, a repeat numbered
   assert.equal(readTrophyAnchor("#block-abc", anchors), null);
   assert.equal(readTrophyAnchor("#trophies-xbox", anchors), null);
   assert.equal(readTrophyAnchor("#%E0%A4%A", anchors), null);
+});
+
+test("expanded trophy filters: rarity sort puts rarest first and grade counts omit zero and platinum", () => {
+  const list = [
+    trophy("p", { grade: "platinum", earned: true, rarityPercent: 1.2, earnedDate: "2025-10-10" }),
+    trophy("a", { grade: "bronze", earned: true, rarityPercent: 40, earnedDate: "2025-10-08" }),
+    trophy("b", { grade: "gold", earned: true, rarityPercent: 4.5, earnedDate: "2025-10-02" }),
+    trophy("c", { grade: "gold", earned: true, rarityPercent: null, earnedDate: "2025-10-09" }),
+    trophy("d", { grade: "silver", earned: false, rarityPercent: 2.0 }),
+    trophy("e", { grade: null, earned: true, rarityPercent: 8.0, earnedDate: "2025-10-05" }),
+  ];
+  assert.deepEqual(sortEarnedByRarity(list).map(item => item.id), ["p", "b", "e", "a", "c"]);
+  assert.deepEqual(earnedGradeCounts(list), [{ grade: "gold", count: 2 }, { grade: "bronze", count: 1 }]);
+  assert.deepEqual(earnedGradeCounts([trophy("s", { grade: null, earned: true })]), []);
 });

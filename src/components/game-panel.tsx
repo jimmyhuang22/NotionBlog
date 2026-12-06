@@ -67,9 +67,11 @@ export function GamePanel({ notes, sets, anchors, spanInStrip }: { notes: ReactN
         {both ? (
           <div className="game-panel__tabs" role="tablist" aria-label="游玩感受与奖杯" onKeyDown={onKey}>
             <button type="button" role="tab" id={ids.notesTab} aria-controls={ids.notes} aria-selected={view === "notes"} tabIndex={view === "notes" ? 0 : -1} onClick={() => show("notes")}>游玩感受</button>
-            <button type="button" role="tab" id={ids.trophyTab} aria-controls={ids.trophies} aria-selected={view === "trophies"} tabIndex={view === "trophies" ? 0 : -1} onClick={() => show("trophies")}>奖杯</button>
+            <button type="button" role="tab" id={ids.trophyTab} aria-controls={ids.trophies} aria-selected={view === "trophies"} tabIndex={view === "trophies" ? 0 : -1} onClick={() => show("trophies")}>
+              奖杯{current ? <span className="game-panel__count">{current.set.earned}/{current.set.total}</span> : null}
+            </button>
           </div>
-        ) : <h2 id={ids.title} className="game-panel__title">{hasNotes ? "游玩感受" : "奖杯"}</h2>}
+        ) : <h2 id={ids.title} className="game-panel__title">{hasNotes ? "游玩感受" : <>奖杯{current ? <span className="game-panel__count">{current.set.earned}/{current.set.total}</span> : null}</>}</h2>}
         {view === "trophies" && current ? (full.length > 1
           ? <TrophyTabs sets={full.map(entry => entry.set)} chosen={chosen} onChoose={index => show("trophies", index)} ids={{ tab: index => `${base}-p${index}`, panel: ids.trophies }} />
           : <span className="game-panel__platform"><TrophyPlatform platform={current.set.platform} /></span>) : null}

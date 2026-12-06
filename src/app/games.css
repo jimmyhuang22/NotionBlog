@@ -1,5 +1,10 @@
 /* Games list (stage, year rings, case wall) and game detail (key art, dates, trophies). */
 
+/* Registered RGB channels so the stage's ambient wash on .game-page::before cross-fades smoothly between games. */
+@property --wash-r { syntax: "<number>"; inherits: true; initial-value: 32; }
+@property --wash-g { syntax: "<number>"; inherits: true; initial-value: 34; }
+@property --wash-b { syntax: "<number>"; inherits: true; initial-value: 44; }
+
 /*
  * Games (the owner's pick 乙 of 2026-11-19, "全幅主视觉", after the PlayStation Store and Apple TV). Every game's cover
  * is wide key art, so it runs the width of the page unblurred, darkened behind the words, and fades into the page
@@ -9,6 +14,9 @@
  */
 .game-band { position: relative; color: #f4f1ea; }
 .game-band::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 10, 14, 0.72), rgba(8, 10, 14, 0.38) 16%, rgba(8, 10, 14, 0) 34%, rgba(8, 10, 14, 0.5) 72%), var(--game-band-art, var(--art)) center 8% / cover, #15171c; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
+/* Soft ground fog at the lower edge (4乙, 2026-12-06): prevents a muddy grey band where dark art meets warm paper. */
+.game-band:not(.game-band--plain)::after { content: ""; position: absolute; inset: auto 0 0 0; height: clamp(64px, 10vw, 112px); pointer-events: none; background: linear-gradient(to bottom, transparent, var(--bg)); }
+:is([data-skin="island"], [data-skin="y2k"]) .game-band:not(.game-band--plain)::after { opacity: 0.45; }
 /* Matches the responsive preload on the game detail route. */
 @media (min-width: 1024px) { .game-band { --game-band-art: var(--art-desktop, var(--art)); } }
 .game-band--plain { color: var(--ink); }
@@ -222,9 +230,13 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
 .game-panel__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; border-bottom: 1px solid var(--rule); }
 .game-panel__head > .game-panel__title { margin: 0; border-bottom: 0; }
 .game-panel__tabs { display: flex; gap: 26px; }
-.game-panel__tabs button { margin: 0 0 -1px; padding: 0 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-family: var(--font-hand); font-size: var(--text-lg); line-height: 1.3; color: var(--muted); cursor: pointer; }
+.game-panel__tabs button { display: inline-flex; align-items: baseline; gap: 6px; margin: 0 0 -1px; padding: 0 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-family: var(--font-hand); font-size: var(--text-lg); line-height: 1.3; color: var(--muted); cursor: pointer; }
 .game-panel__tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); cursor: default; }
 .game-panel__tabs button:hover { color: var(--ink); }
+/* Quiet earned/total count beside the trophy tab heading (5甲, 2026-12-06). */
+.game-panel__count { margin-left: 2px; font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.game-panel__tabs button[aria-selected="true"] .game-panel__count { color: color-mix(in srgb, var(--ink) 70%, var(--muted)); }
+.game-panel__title .game-panel__count { margin-left: 8px; }
 .game-panel__head > .game-trophies__tabs, .game-panel__platform { margin: 0 0 8px auto; }
 .game-panel__platform { font-size: var(--text-sm); color: var(--muted); }
 /* The write-up is the card's content, not a sheet of its own inside it (nor Y2K's window band). */
@@ -294,6 +306,15 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
 .game-trophy-span b { font-weight: 600; color: var(--ink); }
 .game-trophy-span__cup { width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; color: var(--trophy-platinum); }
 .game-trophies__sub { margin: 22px 0 6px; font-size: var(--text-sm); font-weight: 500; color: var(--muted); }
+/* Expanded full-trophy filter bar (5甲, 2026-12-06): plain text grade tabs + time/rarity toggle. */
+.game-trophies__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 22px 0 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--rule); }
+.game-trophies__bar > .game-trophies__sub { margin: 0; }
+.game-trophies__grades { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.game-trophies__grades button { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 0; border: 0; border-bottom: 2px solid transparent; background: none; font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; cursor: pointer; }
+.game-trophies__grades button:hover { color: var(--ink); }
+.game-trophies__grades button[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+.game-trophies__sort { min-height: 32px; padding: 2px 4px; border: 0; background: none; font-size: var(--text-xs); color: var(--accent); cursor: pointer; white-space: nowrap; }
+.game-trophies__sort:hover { text-decoration: underline; text-underline-offset: 3px; }
 .game-trophies__list { margin: 0; padding: 0; list-style: none; }
 .game-trophy-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .game-trophy-row__text b { display: block; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
@@ -330,11 +351,14 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
  * when the reader asks for less.
  */
 .game-page { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); --mark-w: 172px; --mark-gap: 28px; position: relative; isolation: isolate; padding-bottom: 96px; }
+@media (prefers-reduced-motion: no-preference) {
+  .game-page { transition: --wash-r 0.65s var(--ease), --wash-g 0.65s var(--ease), --wash-b 0.65s var(--ease); }
+}
 /* The stage's colour washes onto the page round it and fades downward, so the stage and the years below are one
  * colour carried on (甲, 2026-11-25); it follows the game chosen. An ellipse round the stage that is clear at every
  * edge of its box (a first version left a hard line above the stage, seen live), inside the page's own width. */
 .game-page::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 1100px; pointer-events: none;
-  background: radial-gradient(50% 32% at 50% 36%, rgb(var(--stage-tint, 32 34 44) / 0.42), rgb(var(--stage-tint, 32 34 44) / 0.16) 60%, transparent 100%); transition: background 0.6s; }
+  background: radial-gradient(50% 32% at 50% 36%, rgb(var(--wash-r) var(--wash-g) var(--wash-b) / 0.42), rgb(var(--wash-r) var(--wash-g) var(--wash-b) / 0.16) 60%, transparent 100%); }
 
 /* The stage: the chosen game large on a ground blurred from its cover and tinted by it. */
 .stage { --tint: 32 34 44; position: relative; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 40px; margin-top: 24px; padding: 30px 40px 28px; overflow: hidden; border-radius: var(--radius-lg); color: #f6f2e9; background: rgb(var(--tint)); box-shadow: 0 40px 80px -40px rgb(var(--tint) / 0.9); transition: background-color 0.6s var(--ease), box-shadow 0.6s var(--ease); }
@@ -416,13 +440,13 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
 .game-line { position: relative; margin-top: 40px; }
 .game-line__spine { position: absolute; left: 0; top: 8px; bottom: 48px; width: 1px; background: var(--rule); }
 .game-line__spine i { position: absolute; left: 0; top: 0; width: 1px; height: 100%; background: var(--ink); transform: scaleY(0); transform-origin: top; }
-.game-year { position: relative; display: grid; grid-template-columns: var(--mark-w) minmax(0, 1fr); gap: var(--mark-gap); padding: 0 0 48px; scroll-margin-top: calc(var(--header-h, 0px) + 24px); }
+.game-year { position: relative; display: grid; grid-template-columns: var(--mark-w) minmax(0, 1fr); gap: var(--mark-gap); padding: 0 0 48px; }
 .game-year > * { min-width: 0; }
 .game-year__mark { position: sticky; top: calc(var(--header-h, 0px) + 20px); align-self: start; display: grid; gap: 8px; padding-left: 24px; }
 .game-year__mark::before { content: ""; position: absolute; left: -4.5px; top: 18px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--muted); transition: background-color 0.3s, box-shadow 0.3s; }
 .game-year:is([data-read], [data-now]) .game-year__mark::before { background: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .game-year[data-now] .game-year__mark::before { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 14%, transparent); }
-.game-year__num { margin: 0; font-family: var(--font-hand); font-weight: 400; font-size: clamp(44px, 3.9vw, 56px); line-height: 0.95; letter-spacing: 0.01em; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.2px color-mix(in srgb, var(--ink) 55%, transparent);
+.game-year__num { display: inline-block; margin: 0; font-family: var(--font-hand); font-weight: 400; font-size: clamp(44px, 3.9vw, 56px); line-height: 0.95; letter-spacing: 0.01em; white-space: nowrap; color: transparent; -webkit-text-stroke: 1.2px color-mix(in srgb, var(--ink) 55%, transparent);
   background: linear-gradient(to top, var(--ink) calc(var(--fill, 0) * 100%), transparent calc(var(--fill, 0) * 100%)); -webkit-background-clip: text; background-clip: text; }
 .game-year__num--word { font-size: clamp(28px, 2.5vw, 36px); }
 .game-year__facts, .game-year__platforms { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-size: var(--text-xs); line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -539,6 +563,19 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.18) 55%, rgba(0, 0, 0, 0.18)); }
 .game-case__shell::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
   background: linear-gradient(115deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 26%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, 0.08)); }
+/* Restrained plastic-sleeve gloss sweep and deeper lift shadow on hover (2甲, 2026-12-06). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .game-case__shell { transition: box-shadow 0.26s var(--ease); }
+  .game-case__shell::after {
+    background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.34) 36%, rgba(255, 255, 255, 0.06) 46%, transparent 60%);
+    background-size: 240% 100%; background-position: 100% 0; opacity: 0.6;
+    transition: background-position 0.55s var(--ease), opacity 0.3s ease;
+  }
+  :is(.library__wall .library__item, .game-feature, .stage__case):is(:hover, :focus-visible) .game-case__shell::after { background-position: 0% 0; opacity: 0.95; }
+  :is(.library__wall .library__item, .game-feature):is(:hover, :focus-visible) .game-case__shell {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26), inset 0 -2px 3px rgba(0, 0, 0, 0.2), 0 1px 1px rgba(0, 0, 0, 0.25), 0 22px 30px -14px rgba(0, 0, 0, 0.68);
+  }
+}
 .game-case__insert { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; contain: layout paint; border-radius: var(--radius-xs); background: #111; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
 /* The band printed across the insert: the platform at the left, the status at the right end, nothing over the art. */
 .game-case__band { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: var(--band-h); display: flex; align-items: center; gap: 1.8cqw; padding: 0 4.5cqw;
@@ -580,8 +617,9 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
 .game-case__art[data-position="bottom"] img { object-position: 50% 100%; }
 /* No upright art: the wide cover fills the window, cropped around its middle; the name only when there is no cover. */
 .game-case__art--wide { display: flex; align-items: center; justify-content: center; overflow: hidden; background: #15171c; }
-/* The wide cover whole across the window's width, over a blurred, enlarged copy of itself (丙, 2026-11-24). */
-.game-case__art--wide img { position: relative; z-index: 1; height: auto; object-fit: contain; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+/* The wide cover whole across the window's width, feathered softly into the blurred backdrop (3甲, 2026-12-06). */
+.game-case__art--wide img:not(.game-case__backdrop) { position: relative; z-index: 1; height: auto; object-fit: contain; box-shadow: 0 0 24px 8px rgba(10, 12, 18, 0.42);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); }
 .game-case__art--wide .game-case__backdrop { position: absolute; z-index: 0; inset: -8%; width: 116%; height: 116%; object-fit: cover; box-shadow: none;
   filter: blur(12px) saturate(1.15) brightness(0.72); }
 .game-case__wide-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0 10%;
@@ -591,9 +629,10 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
 .game-case__time svg { flex: none; width: 1em; height: 1em; }
 .game-case[data-tone="nintendo"] { --case-shell: #c8323c; --case-band: #d03440; --case-band-ink: #fff; }
 .game-case[data-tone="playstation"] { --case-shell: #2f62a6; --case-band: #f6f7f9; --case-band-ink: #10131a; }
-.game-case[data-tone="pc"] { --case-shell: #23262d; --case-band: #1b2838; --case-band-ink: #e9eef5; }
-:root[data-theme="dark"] .game-case[data-tone="pc"] { --case-shell: #3a3f49; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .game-case[data-tone="pc"] { --case-shell: #3a3f49; } }
+.game-case[data-tone="pc"] { --case-shell: #212a3a; --case-band: #1b2838; --case-band-ink: #e9eef5; }
+.game-case[data-tone="pc"] .game-case__band { background: linear-gradient(180deg, #253b56 0%, #172638 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.42); }
+:root[data-theme="dark"] .game-case[data-tone="pc"] { --case-shell: #353f52; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .game-case[data-tone="pc"] { --case-shell: #353f52; } }
 
 /*
  * Printed like the real cases (the owner's request, 2026-11-24). Rims, bands and marks are measured from the owner's

@@ -140,6 +140,27 @@ export function recentEarned(trophies: Trophy[]): Trophy[] {
   return trophies.filter(trophy => trophy.earned).sort(byDayDesc);
 }
 
+/** Earned trophies, rarest first; those without a rarity rate go last. */
+export function sortEarnedByRarity(trophies: Trophy[]): Trophy[] {
+  return trophies.filter(trophy => trophy.earned).sort((a, b) => (a.rarityPercent ?? 101) - (b.rarityPercent ?? 101) || byDayDesc(a, b) || a.id.localeCompare(b.id));
+}
+
+export type FilterableTrophyGrade = Exclude<TrophyGrade, "platinum">;
+const filterableGrades: readonly FilterableTrophyGrade[] = ["gold", "silver", "bronze"];
+
+/** Earned trophy counts by filterable grade (gold/silver/bronze), omitting grades with zero earned. */
+export function earnedGradeCounts(trophies: Trophy[]): { grade: FilterableTrophyGrade; count: number }[] {
+  const counts = new Map<FilterableTrophyGrade, number>();
+  for (const trophy of trophies) {
+    if (!trophy.earned || !trophy.grade || trophy.grade === "platinum") continue;
+    counts.set(trophy.grade, (counts.get(trophy.grade) ?? 0) + 1);
+  }
+  return filterableGrades.flatMap(grade => {
+    const total = counts.get(grade) ?? 0;
+    return total > 0 ? [{ grade, count: total }] : [];
+  });
+}
+
 /** The full earned list in months, newest first, with an undated group at the end. */
 export function earnedByMonth(trophies: Trophy[]): { key: string; label: string; trophies: Trophy[] }[] {
   const groups = new Map<string, Trophy[]>();

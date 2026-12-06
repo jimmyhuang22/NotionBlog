@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import type { Game, ImageAsset } from "../../contracts/content.ts";
+import { prefersReducedMotion } from "../lib/dom.ts";
 import { gameDetailArtworkForViewport, gameDetailDesktopMedia, imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { coverTint } from "../lib/cover-tint.ts";
 import { dateParts, rangeLabel, relativeDay } from "../lib/format.ts";
@@ -67,6 +68,8 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
   const thumbs = useRef<(HTMLButtonElement | null)[]>([]);
   const from = useRef<DOMRect | null>(null);
   const words = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const mounted = useRef(false);
   const base = useId();
   const today = useToday(timeZone);
   const game = games[Math.min(chosen, games.length - 1)]!;
@@ -82,12 +85,25 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
     return parts ? relativeDay(parts, today) : null;
   };
 
-  // The page takes the stage's colour too, for whatever around the stage draws with it.
+  // The page takes the stage's colour too, via registered RGB channels so the ambient wash cross-fades smoothly.
   const stage = useRef<HTMLElement>(null);
   useEffect(() => {
     const page = stage.current?.closest<HTMLElement>(".game-page");
     if (!page) return;
-    if (tint) page.style.setProperty("--stage-tint", tint); else page.style.removeProperty("--stage-tint");
+    if (tint) {
+      page.style.setProperty("--stage-tint", tint);
+      const [r, g, b] = tint.split(/\s+/u);
+      if (r && g && b) {
+        page.style.setProperty("--wash-r", r);
+        page.style.setProperty("--wash-g", g);
+        page.style.setProperty("--wash-b", b);
+      }
+    } else {
+      page.style.removeProperty("--stage-tint");
+      page.style.removeProperty("--wash-r");
+      page.style.removeProperty("--wash-g");
+      page.style.removeProperty("--wash-b");
+    }
   }, [tint]);
 
   useEffect(() => {
@@ -150,6 +166,27 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
     thumbs.current[to]?.focus();
   };
 
+  // Keep the selected thumbnail centred in the rail when switching by click, keyboard or swipe.
+  useEffect(() => {
+    if (!mounted.current) { mounted.current = true; return; }
+    thumbs.current[chosen]?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", inline: "center", block: "nearest" });
+  }, [chosen]);
+
+  const onTouchStart = (event: TouchEvent<HTMLElement>) => {
+    if (event.touches.length !== 1 || (event.target as Element).closest(".stage__rail")) { swipe.current = null; return; }
+    swipe.current = { x: event.touches[0]!.clientX, y: event.touches[0]!.clientY };
+  };
+  const onTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start || !event.changedTouches.length || games.length < 2) return;
+    const dx = event.changedTouches[0]!.clientX - start.x;
+    const dy = event.changedTouches[0]!.clientY - start.y;
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      choose((chosen + (dx < 0 ? 1 : -1) + games.length) % games.length);
+    }
+  };
+
   const name = named(game);
   const last = day(game);
   const time = cardTimeLabel(game.playedTime);
@@ -169,7 +206,7 @@ export function RecentGames({ games, timeZone, thisYear }: { games: Game[]; time
     onPointerDown: () => warmStageDetailCover(game.cover),
   };
   return (
-    <section ref={stage} className="stage" aria-label="最近在玩" style={tint ? { "--tint": tint } as CSSProperties : undefined}>
+    <section ref={stage} className="stage" aria-label="最近在玩" style={tint ? { "--tint": tint } as CSSProperties : undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {ground.layers.map((src, index) => (
         <div key={index} className="stage__ground" data-on={ground.on === index ? "" : undefined} style={src ? { backgroundImage: `url("${src}")` } : undefined} aria-hidden="true" />
       ))}
