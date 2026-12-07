@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { readTrophyAnchor, type TrophySet } from "../lib/game-trophies.ts";
 import { TrophySetBody, TrophyTabs } from "./game-trophies";
-import { TrophyPlatform } from "./trophy-marks";
 
 type View = "notes" | "trophies";
 
@@ -72,9 +71,9 @@ export function GamePanel({ notes, sets, anchors, spanInStrip }: { notes: ReactN
             </button>
           </div>
         ) : <h2 id={ids.title} className="game-panel__title">{hasNotes ? "游玩感受" : <>奖杯{current ? <span className="game-panel__count">{current.set.earned}/{current.set.total}</span> : null}</>}</h2>}
-        {view === "trophies" && current ? (full.length > 1
+        {view === "trophies" && current && full.length > 1
           ? <TrophyTabs sets={full.map(entry => entry.set)} chosen={chosen} onChoose={index => show("trophies", index)} ids={{ tab: index => `${base}-p${index}`, panel: ids.trophies }} />
-          : <span className="game-panel__platform"><TrophyPlatform platform={current.set.platform} /></span>) : null}
+          : null}
       </div>
       {hasNotes ? <div id={ids.notes} role={both ? "tabpanel" : undefined} aria-labelledby={both ? ids.notesTab : undefined} hidden={view !== "notes"}>{notes}</div> : null}
       {current ? (

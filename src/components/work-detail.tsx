@@ -309,16 +309,21 @@ function TrophySummary({ sets, anchors }: { sets: TrophySet[]; anchors: string[]
       <span>{platinum ? <><PlatinumCup className="game-trophy-ring__cup" />白金</> : <>{share}%</>}<span className="visually-hidden">，完成 {share}%</span></span>
     </span>
   );
+  const singleBody = (
+    <>
+      <span className="game-trophy-one__ring">{ring}</span>
+      <div>
+        <p className="game-trophy-one__platform"><TrophyPlatform platform={set.platform} /></p>
+        <p className="game-trophy-one__count"><b>{set.earned}</b> / {set.total} 个</p>
+      </div>
+    </>
+  );
   return (
     <div className="game-record__trophies">
       <h3 className="game-record__sub">奖杯</h3>
-      <div className="game-trophy-one">
-        {listed(set) ? <a href="#trophies" className="game-trophy-one__ring" aria-label={`看${set.platform}的奖杯`}>{ring}</a> : <span className="game-trophy-one__ring">{ring}</span>}
-        <div>
-          <p className="game-trophy-one__platform"><TrophyPlatform platform={set.platform} /></p>
-          <p className="game-trophy-one__count"><b>{set.earned}</b> / {set.total} 个</p>
-        </div>
-      </div>
+      {listed(set)
+        ? <a href="#trophies" className="game-trophy-one game-trophy-one--link" aria-label={`看${set.platform}的奖杯`}>{singleBody}</a>
+        : <div className="game-trophy-one">{singleBody}</div>}
       {set.grades ? <p className="game-trophy-sum__grades">{gradeOrder.map(grade => <span key={grade} className={`game-trophy__grade game-trophy__grade--${grade}`}><span>{gradeLabel[grade]} {set.grades![grade].earned}<small>/{set.grades![grade].total}</small></span></span>)}</p> : null}
     </div>
   );
@@ -376,8 +381,11 @@ export function GamePage({ type, label, item, document, timeZone, neighbours, tr
     <>
       <div className={`game-band${item.cover ? "" : " game-band--plain"}`} style={art}>
         <div className="wrap game-band__in">
-          <nav className="crumbs" aria-label="面包屑">
-            <Link href={libraryHref(type, null, null)}>{label}</Link><span aria-hidden="true">›</span><span aria-current="page">{item.title}</span>
+          <nav className="game-band__nav" aria-label="返回">
+            <Link className="game-band__back" href={libraryHref(type, null, null)}>
+              <svg className="game-band__back-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12.5 8H4M7.5 4.5L4 8l3.5 3.5" /></svg>
+              <span>返回{label}</span>
+            </Link>
           </nav>
           <div className="game-band__text">
             <h1 className="game-band__title">{item.title}</h1>
@@ -388,14 +396,14 @@ export function GamePage({ type, label, item, document, timeZone, neighbours, tr
       </div>
       <div className="wrap">
         <div className="work-game">
+          <GameDates item={item} timeZone={timeZone} ownNote={within ? `拿到 ${within} 个奖杯` : null} />
           <div className="work-game__side">
             <section className="card game-card game-record" aria-labelledby="game-record-title">
               <h2 id="game-record-title" className="game-card__title">我的游玩</h2>
               <dl className="game-record__facts">
                 <div className="game-record__state">
                   <dt className="visually-hidden">状态</dt><dd><span className={`work-game__state work-game__state--${item.status}`}>{statusLabel(item)}</span></dd>
-                  {/* Fewer than half the games carry the owner's rating; without one it is a quiet word, not a large empty score. */}
-                  <dt className="visually-hidden">我的评分</dt>{item.rating ? <RatingValue rating={item.rating} /> : <dd className="work-game__unrated">未评分</dd>}
+                  {item.rating ? <><dt className="visually-hidden">我的评分</dt><RatingValue rating={item.rating} /></> : null}
                 </div>
                 {/* A game not yet played has no time to tell. */}
                 {item.status === "wishlist" && !played ? null : (
@@ -406,22 +414,21 @@ export function GamePage({ type, label, item, document, timeZone, neighbours, tr
                 )}
               </dl>
               <TrophySummary sets={trophySets} anchors={anchors} />
+              {/* What the game is: merged beneath a hairline divider inside the record card (方案3, 2026-12-07). */}
+              {developers.length || publishers.length || item.tags.length ? (
+                <div className="game-record__about">
+                  <h3 className="game-record__sub">关于</h3>
+                  <dl className="game-about__facts">
+                    {developers.length ? <><dt>开发</dt><dd>{developers.join("、")}</dd></> : null}
+                    {publishers.length ? <><dt>发行</dt><dd>{publishers.join("、")}</dd></> : null}
+                    {item.tags.length ? <><dt>类型</dt><dd className="reading__tags">{item.tags.map(tag => <span key={tag} className="tag">{tag}</span>)}</dd></> : null}
+                  </dl>
+                </div>
+              ) : null}
             </section>
-            {/* What the game is: who made and published it (as the owner verified them) and its kinds; a row only for what is known. */}
-            {developers.length || publishers.length || item.tags.length ? (
-              <section className="card game-card game-about" aria-labelledby="game-about-title">
-                <h2 id="game-about-title" className="game-card__title">关于</h2>
-                <dl className="game-about__facts">
-                  {developers.length ? <><dt>开发</dt><dd>{developers.join("、")}</dd></> : null}
-                  {publishers.length ? <><dt>发行</dt><dd>{publishers.join("、")}</dd></> : null}
-                  {item.tags.length ? <><dt>类型</dt><dd className="reading__tags">{item.tags.map(tag => <span key={tag} className="tag">{tag}</span>)}</dd></> : null}
-                </dl>
-              </section>
-            ) : null}
             <GameVideo video={item.playVideo ?? null} timeZone={timeZone} />
           </div>
           <div className="work-game__main">
-            <GameDates item={item} timeZone={timeZone} ownNote={within ? `拿到 ${within} 个奖杯` : null} />
             <GamePanel notes={WorkRecord({ item, document: notes, quiet: full.length > 0, bare: true })} sets={trophySets} anchors={anchors} spanInStrip={within !== null} />
             {neighbours}
           </div>

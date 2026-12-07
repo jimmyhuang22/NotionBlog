@@ -450,3 +450,8 @@
 /* A cover still on its way keeps no edge, as before (library.css). */
 :root:not([data-skin]) .cover--waiting + .cover { box-shadow: none; }
 :root:not([data-skin]) :is(.cover-slot > .cover--empty.cover--waiting, .library__item:hover .cover-slot > .cover--empty.cover--waiting) { box-shadow: none; }
+/* Game detail headings, tabs and date-strip years follow each skin's own display voice (4甲, 2026-12-07). */
+[data-skin="apple"] :is(.game-card__title, .game-panel__title, .game-panel__tabs button, .game-dates__year, .game-dates__one-year) { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.02em; }
+[data-skin="island"] :is(.game-card__title, .game-panel__title, .game-panel__tabs button, .game-dates__year, .game-dates__one-year) { font-family: var(--font-round); font-weight: 800; }
+[data-skin="y2k"] :is(.game-card__title, .game-panel__title, .game-panel__tabs button, .game-dates__year, .game-dates__one-year) { font-weight: 800; letter-spacing: -0.01em; }
+[data-skin="y2k"] .game-panel__tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }

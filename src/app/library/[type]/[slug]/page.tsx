@@ -9,7 +9,7 @@ import type { LibraryKind, Page } from "../../../../../contracts/content.ts";
 import { Cover } from "@/components/library-grid";
 import { contentRepository } from "@/lib/content";
 import { dateParts, rangeLabel } from "@/lib/format";
-import { librarySections, itemDate, type LibraryItem } from "@/lib/library";
+import { libraryHref, librarySections, itemDate, type LibraryItem } from "@/lib/library";
 import { BookPage, FilmPage, GamePage } from "@/components/work-detail";
 import { getSiteConfig } from "@/lib/site";
 import { isEnabledContentKind } from "../../../../../config/features.ts";
@@ -47,7 +47,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
  * Read within this work's year (the list's year filter), which a page of fifty almost always covers, and
  * across into the next year at its edges. Streamed after the page so it never holds up the record itself.
  */
-async function Neighbours({ item, timeZone }: { item: LibraryItem; timeZone: string }) {
+async function Neighbours({ item, timeZone, listHref, listLabel }: { item: LibraryItem; timeZone: string; listHref: string; listLabel: string }) {
   try {
     const date = itemDate(item);
     const parts = date ? dateParts(date.start, date.precision, timeZone) : null;
@@ -100,7 +100,7 @@ async function Neighbours({ item, timeZone }: { item: LibraryItem; timeZone: str
     return (
       <>
         {nav}
-        <WorkEdges newer={newer} older={older} measure={measure} timeZone={timeZone} />
+        <WorkEdges newer={newer} older={older} measure={measure} timeZone={timeZone} listHref={listHref} listLabel={listLabel} />
       </>
     );
   } catch {
@@ -126,7 +126,7 @@ export default async function LibraryDetailPage(props: Props) {
   } else if (item.cover) preload(imagePreviewSrc(item.cover, 800), { as: "image" });
   const neighbours = (
     <Suspense fallback={<div className="work__neighbours-pending" aria-hidden="true" />}>
-      <Neighbours item={item} timeZone={timeZone} />
+      <Neighbours item={item} timeZone={timeZone} listHref={libraryHref(type, null, null)} listLabel={section.label} />
     </Suspense>
   );
   if (item.kind === "movie") return <FilmPage type={type} label={section.label} item={item} document={document} timeZone={timeZone} neighbours={neighbours} />;
