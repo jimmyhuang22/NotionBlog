@@ -145,9 +145,12 @@ export function GameCase({ game, overlay, priority = "lazy", hideClearStatus = f
   const isPlatinum = game.status === "platinumed";
   const showStatus = face.status && !(hideClearStatus && game.status === "clear");
   const status = showStatus ? (
-    <span className={`game-case__status${isPlatinum ? " game-case__status--platinum" : ""}`}>
-      {isPlatinum ? <PlatinumCup className="game-case__cup" /> : null}
-      <span>{face.status}</span>
+    <span
+      className={`game-case__status${isPlatinum ? " game-case__status--platinum" : ""}`}
+      title={isPlatinum ? (face.status ?? undefined) : undefined}
+      aria-label={isPlatinum ? (face.status ?? undefined) : undefined}
+    >
+      {isPlatinum ? <PlatinumCup className="game-case__cup" /> : <span>{face.status}</span>}
     </span>
   ) : null;
   return (

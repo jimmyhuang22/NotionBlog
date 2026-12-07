@@ -33,13 +33,14 @@ function Grade({ trophy }: { trophy: Trophy }) {
 
 function Row({ trophy, withYear = true }: { trophy: Trophy; withYear?: boolean }) {
   const detail = detailOf(trophy);
+  const isRare = trophy.earned && trophy.rarityPercent !== null && trophy.rarityPercent <= 25;
   return (
     <li className={trophy.earned ? "game-trophy-row" : "game-trophy-row game-trophy-row--off"}>
       <TrophyIcon trophy={trophy} />
       <div className="game-trophy-row__text"><b>{nameOf(trophy)}</b>{detail ? <span>{detail}</span> : null}</div>
       <span className="game-trophy-row__meta">
         {trophy.earned ? <span>{trophy.earnedDate ? trophyDay(trophy.earnedDate, withYear) : "日期未记录"}</span> : null}
-        <span><Grade trophy={trophy} />{trophy.rarityPercent !== null ? <span className="game-trophy__rate"><span className="visually-hidden">全球获得率 </span>{trophy.rarityPercent}%</span> : null}</span>
+        <span><Grade trophy={trophy} />{trophy.rarityPercent !== null ? <span className={`game-trophy__rate${isRare ? " game-trophy__rate--rare" : ""}`}><span className="visually-hidden">全球获得率 </span>{trophy.rarityPercent}%</span> : null}</span>
       </span>
     </li>
   );
@@ -114,7 +115,7 @@ export function TrophySetBody({ set, spanInStrip = false }: { set: TrophySet; sp
               {detailOf(trophy) ? <span className="game-trophies__rare-detail">{detailOf(trophy)}</span> : null}
               <span className="game-trophies__rare-meta">
                 <Grade trophy={trophy} />
-                <span>{rarityTier(trophy.rarityPercent!)} <span className="game-trophy__rate"><span className="visually-hidden">全球获得率 </span>{trophy.rarityPercent}%</span></span>
+                <span className="game-trophies__rare-pill">{rarityTier(trophy.rarityPercent!)} <span className="game-trophy__rate"><span className="visually-hidden">全球获得率 </span>{trophy.rarityPercent}%</span></span>
               </span>
             </li>
           ))}
@@ -134,11 +135,14 @@ export function TrophySetBody({ set, spanInStrip = false }: { set: TrophySet; sp
                 ))}
               </div>
             ) : <h3 className="game-trophies__sub">拿到的 {earned.length} 个</h3>}
-            {canSortRarity ? (
-              <button type="button" className="game-trophies__sort" onClick={() => setSort(current => current === "date" ? "rarity" : "date")}>
-                {sort === "date" ? "按时间 ⇅" : "按稀有度 ⇅"}
-              </button>
-            ) : null}
+            <div className="game-trophies__bar-actions">
+              {canSortRarity ? (
+                <button type="button" className="game-trophies__sort" onClick={() => setSort(current => current === "date" ? "rarity" : "date")}>
+                  {sort === "date" ? "按时间 ⇅" : "按稀有度 ⇅"}
+                </button>
+              ) : null}
+              <button type="button" className="game-trophies__collapse" onClick={() => toggle("all")}>收起</button>
+            </div>
           </div>
           {sort === "rarity" ? (
             <ul className="game-trophies__list">{sortEarnedByRarity(filtered).map(trophy => <Row key={trophy.id} trophy={trophy} />)}</ul>
