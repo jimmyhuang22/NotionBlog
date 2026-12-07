@@ -5,13 +5,14 @@ import { Cover } from "./library-grid";
 import { NeighbourKeys } from "./neighbour-keys";
 
 /**
- * A game's neighbours at the screen's edges and on the arrow keys (乙, 2026-11-22): a small handle on each side that
- * opens into a card under the pointer or the keyboard's focus. Where the handles show (wide windows with a pointer
- * that hovers), they replace the cards at the foot of the page (2026-11-23, the owner's call); everywhere else the
- * cards stay and the handles are not drawn. The stylesheet shows one of the two, so a screen reader or the Tab key
- * meets the neighbours once.
+ * A game's neighbours on wide desktop windows (2甲, 2026-12-07): floating edge handles at >=1280px paired with a quiet
+ * single-line footer bar at the bottom of the main column so readers who scroll to the end never hit a dead end.
+ * Below 1280px or on touch devices, the poster neighbour cards remain in place and both wide controls stay hidden.
  */
-export function WorkEdges({ newer, older, measure, timeZone }: { newer: LibraryItem | null; older: LibraryItem | null; measure: string; timeZone: string }) {
+export function WorkEdges({ newer, older, measure, timeZone, listHref, listLabel }: {
+  newer: LibraryItem | null; older: LibraryItem | null; measure: string; timeZone: string;
+  listHref: string; listLabel: string;
+}) {
   const edge = (entry: LibraryItem, side: "prev" | "next") => (
     <Link prefetch={false} className={`work__edge work__edge--${side}`} href={entry.href}>
       <span className="work__edge-arrow" aria-hidden="true">{side === "prev" ? "‹" : "›"}</span>
@@ -28,6 +29,11 @@ export function WorkEdges({ newer, older, measure, timeZone }: { newer: LibraryI
   return (
     <>
       <nav className="work__edges" aria-label={`上一${measure}和下一${measure}`}>{newer ? edge(newer, "prev") : null}{older ? edge(older, "next") : null}</nav>
+      <nav className="work__foot-nav" aria-label={`底部上一${measure}和下一${measure}`}>
+        {newer ? <Link prefetch={false} className="work__foot-prev" href={newer.href}>← 上一{measure}：{newer.title}</Link> : <span />}
+        <Link prefetch={false} className="work__foot-list" href={listHref}>返回{listLabel}列表</Link>
+        {older ? <Link prefetch={false} className="work__foot-next" href={older.href}>下一{measure}：{older.title} →</Link> : <span />}
+      </nav>
       <NeighbourKeys />
     </>
   );
