@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { LibraryGrid } from "@/components/library-grid";
 import { Suspense } from "react";
 import { GameTools } from "@/components/game-tools";
+import { MovieTools } from "@/components/movie-tools";
 import { LinkPending } from "@/components/link-pending";
 import { RecentGamesWaiting } from "@/components/recent-games";
 import { RecentGamesSection } from "@/components/recent-games-section";
@@ -18,6 +19,8 @@ import { isEnabledContentKind } from "../../../../config/features.ts";
 const PAGE_SIZE = 24;
 // Games load 50 per page (the list endpoint's max) so shorter statuses arrive whole and long lists split fewer years.
 const GAME_PAGE_SIZE = 50;
+// Movies load 48 per page (divides 6/4/3 columns cleanly and halves paging on 250+ watched and 375+ wishlist lists).
+const MOVIE_PAGE_SIZE = 48;
 
 type Props = { params: Promise<{ type: string }>; searchParams: Promise<{ status?: string | string[]; order?: string | string[]; year?: string | string[]; platform?: string | string[] }> };
 
@@ -37,7 +40,7 @@ export default async function LibraryPage({ params, searchParams }: Props) {
   const asked = readYear(requested.year);
   // Games only: one platform family, or every platform.
   const platform = section.kind === "game" ? readGamePlatform(requested.platform) : null;
-  const pageSize = section.kind === "game" ? GAME_PAGE_SIZE : PAGE_SIZE;
+  const pageSize = section.kind === "game" ? GAME_PAGE_SIZE : section.kind === "movie" ? MOVIE_PAGE_SIZE : PAGE_SIZE;
   const { page: initial, years, year } = await readLibraryFirstPage(section.kind, {
     limit: pageSize, ...(status ? { status } : {}), ...(platform ? { platform } : {}), ...(asked === null ? {} : { year: asked }), ...(order ? { order } : {}),
   });
@@ -84,6 +87,31 @@ export default async function LibraryPage({ params, searchParams }: Props) {
         emptyPlatform={platform ? { label: gamePlatformCategories.find(entry => entry.key === platform)?.label ?? platform, allHref: libraryHref(type, status, order, null, null) } : null} />
     </div>
   );
+
+  if (section.kind === "movie") {
+    const movieYears = yearChoices.length > 2 ? yearChoices.map(choice => ({
+      value: choice.value,
+      label: choice.label,
+      count: choice.count,
+      href: libraryHref(type, status, order, readYear(choice.value ?? undefined)),
+    })) : null;
+    return (
+      <div className="wrap wrap--wide movie-page">
+        <header className="page-head library__head">
+          <h1>{section.label}</h1>
+        </header>
+        <MovieTools
+          current={status}
+          statuses={tabs.map(([value, label]) => ({ value, label, href: libraryHref(type, value, order, year) }))}
+          years={movieYears}
+          year={selected}
+          sort={status === "watched" ? sort : undefined}
+        />
+        <LibraryGrid key={listKey} kind={section.kind} status={status} year={selected} order={order} unit={section.unit} initial={initial} pageSize={pageSize} timeZone={timeZone}
+          yearCounts={yearCounts} runLabel={tabs.find(([value]) => value === status)?.[1] ?? section.label} />
+      </div>
+    );
+  }
 
   return (
     <div className="wrap">

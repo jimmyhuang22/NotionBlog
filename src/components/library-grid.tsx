@@ -6,8 +6,8 @@ import type { ImageAsset, Page } from "../../contracts/content.ts";
 import { gameDetailArtworkForViewport, gameDetailDesktopMedia, imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { dateParts, rangeLabel, ratingLabel } from "../lib/format.ts";
 import { runsBy } from "../lib/runs.ts";
-import { cardParts, cardTimeLabel, coverBadge, gameCaseFace, gameYearFacts, itemDate, knownStatusLabel, platformChips, workSentence, type GamePlatformIcon, type LibraryItem, type LibraryOrder } from "../lib/library.ts";
-import type { Game } from "../../contracts/content.ts";
+import { cardParts, cardTimeLabel, coverBadge, gameCaseFace, gameYearFacts, itemDate, knownStatusLabel, movieRatingFact, movieStarCount, movieWishlistMeta, platformChips, workSentence, type GamePlatformIcon, type LibraryItem, type LibraryOrder } from "../lib/library.ts";
+import type { Game, Movie } from "../../contracts/content.ts";
 import { LinkPending } from "./link-pending";
 import { ListTail } from "./list-tail";
 import { GameCase } from "./game-case";
@@ -19,11 +19,11 @@ import { useImageFailure } from "./use-image-failure";
 import { useFadeIn } from "./use-fade-in";
 import { ARRIVING_ROWS, arrivalStyle, useFilterArrival } from "./use-filter-arrival";
 
-type CoverProps = { image: ImageAsset | null; title: string; previewWidth?: 400 | 800 };
+type CoverProps = { image: ImageAsset | null; title: string; previewWidth?: 400 | 800; eager?: boolean };
 export function Cover(props: CoverProps) {
   return <CoverPicture key={props.image?.src ?? "missing"} {...props} />;
 }
-function CoverPicture({ image, title, previewWidth }: CoverProps) {
+function CoverPicture({ image, title, previewWidth, eager = false }: CoverProps) {
   const [waiting, setWaiting] = useState(false);
   const fade = useFadeIn();
   const preview = image ? (previewWidth === undefined ? image.src : imagePreviewSrc(image, previewWidth)) : "";
@@ -36,7 +36,7 @@ function CoverPicture({ image, title, previewWidth }: CoverProps) {
     <div className="cover-slot">
       {waiting && !under ? <div className="cover cover--empty cover--waiting" aria-hidden="true"><span>{title}</span></div> : null}
       {under && under !== preview ? <img className="cover" src={under} alt="" aria-hidden="true" decoding="async" /> : null}
-      <img ref={fade} className="cover" src={src} alt={image.alt || `${title} 的封面`} loading={under ? "eager" : "lazy"} decoding="async" onLoad={() => { if (!retrying) setWaiting(false); }} onError={lost} />
+      <img ref={fade} className="cover" src={src} alt={image.alt || `${title} 的封面`} loading={under || eager ? "eager" : "lazy"} decoding="async" onLoad={() => { if (!retrying) setWaiting(false); }} onError={lost} />
     </div>
   );
 }
@@ -273,6 +273,143 @@ function GameWall({ groups, yearCounts, unit, oneFamily, hideClearStatus, arrivi
 
 const gamePlatformName = (icon: GamePlatformIcon) => ({ switch: "Switch", playstation: "PlayStation", steam: "Steam", pc: "PC", "3ds": "3DS" })[icon];
 
+const STAR_PATH = "M12 2.4l2.86 5.8 6.4.93-4.63 4.51 1.09 6.37L12 17l-5.72 3.01 1.09-6.37-4.63-4.51 6.4-.93z";
+
+/** Crisp warm-gold vector stars for a movie's personal 5-star rating (星标 1, 2026-12-08). */
+function MovieStars({ count }: { count: number }) {
+  return (
+    <span className="movie-stars" aria-label={`${count} / 5 星`}>
+      {Array.from({ length: 5 }, (_, index) => (
+        <svg key={index} className={index < count ? "movie-star is-on" : "movie-star"} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d={STAR_PATH} />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Movies on a year-ring timeline (一乙 + 星标 1 + 想看 1, 2026-12-08), sharing the games page's sticky scroll-filling
+ * spine while keeping film-specific craft: warm-gold vector stars, soft hover watch dates at the poster bottom,
+ * borderless feature spotlights for 1-2 film years, and public score + genres + TOP 250 badge on the wishlist wall.
+ */
+function MovieWall({ groups, yearCounts, unit, status, year, timeZone, arriving, run, itemClass, itemStyle }: {
+  groups: Group[];
+  yearCounts?: Record<string, number>;
+  unit: string;
+  status: string | null;
+  year: string | null;
+  timeZone: string;
+  arriving: boolean;
+  run: { label: string; count: number | null };
+  itemClass: (item: LibraryItem) => string;
+  itemStyle: (item: LibraryItem) => CSSProperties;
+}) {
+  const line = useRef<HTMLDivElement>(null);
+  const structureKey = groups.map(group => `${group.key}:${group.items[0]?.id ?? ""}:${group.items.length}`).join("|");
+  useYearRings(line, structureKey);
+  useLayoutEffect(() => {
+    if (arriving && line.current) playWall(line.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const eagerIds = new Set(groups.flatMap(group => group.items).slice(0, 12).map(item => item.id));
+  const isWishlist = status === "wishlist";
+  const isRunWall = isWishlist;
+
+  const card = (item: Movie, groupKey: string) => {
+    const badge = coverBadge(item);
+    const eager = eagerIds.has(item.id);
+    if (isWishlist) {
+      const wish = movieWishlistMeta(item);
+      return (
+        <WorkLink key={item.id} href={item.href} cover={item.cover} kind="movie" className={`${itemClass(item)} movie-card`} style={itemStyle(item)}>
+          <span className="movie-poster" data-top250={wish.isTop250 ? "" : undefined}>
+            <Cover image={item.cover} title={item.title} previewWidth={400} eager={eager} />
+            {badge ? <span className="movie-badge">{badge}</span> : null}
+            {wish.isTop250 ? <span className="movie-top250">TOP 250</span> : null}
+          </span>
+          <span className="movie-card__title" title={item.title}>{item.title}</span>
+          <span className="movie-card__sub movie-card__sub--wish">
+            {wish.publicScore ? <b className="movie-card__score">{wish.publicScore}</b> : null}
+            {wish.tags.length ? <span className="movie-card__tags">{wish.tags.join(" / ")}</span> : null}
+          </span>
+          <LinkPending />
+        </WorkLink>
+      );
+    }
+    const stars = movieStarCount(item.rating);
+    const day = withinYear(rangeLabel(itemDate(item), timeZone), headingYear(groupKey, year));
+    return (
+      <WorkLink key={item.id} href={item.href} cover={item.cover} kind="movie" className={`${itemClass(item)} movie-card`} style={itemStyle(item)}>
+        <span className="movie-poster">
+          <Cover image={item.cover} title={item.title} previewWidth={400} eager={eager} />
+          {badge ? <span className="movie-badge">{badge}</span> : null}
+          {day ? <span className="movie-poster__date" aria-hidden="true">{workSentence(item, day)}</span> : null}
+        </span>
+        <span className="movie-card__title" title={item.title}>{item.title}</span>
+        <span className="movie-card__sub">
+          {stars !== null ? <MovieStars count={stars} /> : <span className="movie-card__muted">{ratingLabel(item.rating, "未评分")}</span>}
+        </span>
+        <LinkPending />
+      </WorkLink>
+    );
+  };
+
+  const feature = (item: Movie, groupKey: string) => {
+    const badge = coverBadge(item);
+    const stars = movieStarCount(item.rating);
+    const publicScore = movieRatingFact(item);
+    const day = withinYear(rangeLabel(itemDate(item), timeZone), headingYear(groupKey, year));
+    const eager = eagerIds.has(item.id);
+    return (
+      <WorkLink key={item.id} href={item.href} cover={item.cover} kind="movie" className={`${itemClass(item)} movie-feature`} style={itemStyle(item)}>
+        <span className="movie-poster movie-feature__poster">
+          <Cover image={item.cover} title={item.title} previewWidth={400} eager={eager} />
+          {badge ? <span className="movie-badge">{badge}</span> : null}
+        </span>
+        <span className="movie-feature__text">
+          <span className="movie-feature__title">{item.title}</span>
+          {stars !== null || publicScore ? (
+            <span className="movie-feature__rating">
+              {stars !== null ? <MovieStars count={stars} /> : item.rating ? <span className="movie-card__muted">{ratingLabel(item.rating)}</span> : null}
+              {publicScore ? <span className="movie-feature__pub">{publicScore[0]} {publicScore[1]}</span> : null}
+            </span>
+          ) : null}
+          <span className="movie-feature__facts">
+            {day ? <span>{workSentence(item, day)}</span> : null}
+            {item.director ? <span>{item.director} 导演</span> : null}
+          </span>
+          {item.tags.length ? <span className="movie-feature__tags">{item.tags.slice(0, 3).map(tag => <span key={tag} className="tag">{tag}</span>)}</span> : null}
+        </span>
+        <LinkPending />
+      </WorkLink>
+    );
+  };
+
+  return (
+    <div ref={line} className={isRunWall ? "game-line movie-line game-line--run-wall" : "game-line movie-line"}>
+      <div className="game-line__spine" aria-hidden="true"><i /></div>
+      {groups.map(group => {
+        const label = group.label === null ? run.label : group.key === "unknown" ? "无日期" : group.label;
+        const count = group.label === null ? run.count : yearCounts?.[group.key === "unknown" ? "undated" : group.key] ?? null;
+        const movies = group.items.filter((item): item is Movie => item.kind === "movie");
+        const isFew = !isWishlist && !isRunWall && count !== null && count <= 2 && movies.length <= 2;
+        return (
+          <section key={`${group.key}:${group.items[0]?.id}`} className={isRunWall ? "game-year game-year--run" : "game-year"}>
+            <div className="game-year__mark">
+              <h2 className={/^\d{4}$/u.test(label) ? "game-year__num" : "game-year__num game-year__num--word"}>{label}</h2>
+              {count ? <p className="game-year__facts"><b>{count} {unit}</b></p> : null}
+            </div>
+            {isFew
+              ? <div className="movie-year__few">{movies.map(movie => feature(movie, group.key))}</div>
+              : <div className={isRunWall ? "movie-grid movie-grid--run" : "movie-grid"}>{movies.map(movie => card(movie, group.key))}</div>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 export function LibraryGrid({ kind, status, platform = null, year = null, order = null, unit, initial, pageSize, timeZone, yearCounts, runLabel, emptyPlatform = null }: {
   kind: LibraryItem["kind"]; status: string | null;
   /** Games: one platform family ("switch", "playstation", "steam", "pc") or null for every platform. */
@@ -311,6 +448,11 @@ export function LibraryGrid({ kind, status, platform = null, year = null, order 
       {restarted ? <p className="notice" role="status" style={{ marginBottom: 20 }}>列表有更新，已从头重新加载。</p> : null}
       {kind === "game" ? (
         <GameWall groups={groupByYear(items, timeZone, year !== null)} yearCounts={yearCounts} unit={unit} oneFamily={platform !== null} hideClearStatus={status === "completed"} arriving={arriving}
+          run={year ? { label: year === "undated" ? "无日期" : year, count: yearCounts?.[year] ?? total } : { label: runLabel ?? "全部", count: total }}
+          itemClass={item => appended.has(item.id) ? "library__item is-appended" : arriving && firstRows.has(item.id) ? "library__item is-arriving" : "library__item"}
+          itemStyle={item => (arriving && firstRows.has(item.id) ? arrivalStyle(firstRows.get(item.id)!) : {})} />
+      ) : kind === "movie" ? (
+        <MovieWall groups={groupByYear(items, timeZone, status === "wishlist")} yearCounts={yearCounts} unit={unit} status={status} year={year} timeZone={timeZone} arriving={arriving}
           run={year ? { label: year === "undated" ? "无日期" : year, count: yearCounts?.[year] ?? total } : { label: runLabel ?? "全部", count: total }}
           itemClass={item => appended.has(item.id) ? "library__item is-appended" : arriving && firstRows.has(item.id) ? "library__item is-arriving" : "library__item"}
           itemStyle={item => (arriving && firstRows.has(item.id) ? arrivalStyle(firstRows.get(item.id)!) : {})} />

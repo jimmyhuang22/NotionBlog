@@ -434,7 +434,7 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
 
 /* What the list holds: the statuses as written tabs under the stage, in line with the cases, and the platforms beside
  * them as a lifted strip with a dark block that slides to the one chosen (丙); a glass dock carries both once out of sight. */
-.game-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 26px 0 0 calc(var(--mark-w) + var(--mark-gap)); }
+.game-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 26px 0 0; }
 .game-tools > * { min-width: 0; max-width: 100%; }
 :root:not([data-skin="apple"]) .game-tools .segmented--tabs > a { min-height: 46px; font-family: var(--font-hand); font-size: var(--text-xl); font-weight: 400; }
 :root:not([data-skin="apple"]) .game-tools .segmented--tabs > a[aria-current] { font-weight: 400; }
