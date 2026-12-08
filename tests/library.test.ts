@@ -54,10 +54,25 @@ test("every library order is accepted by the list endpoint and addresses keep bo
 });
 
 test("a film card says only its rating, and its kind sits on the cover unless it is a film", async () => {
-  const { cardParts, coverBadge } = await import("../src/lib/library.ts");
+  // A film card says only its rating, and its kind sits on the cover unless it is a film
+  const { cardParts, coverBadge, movieStarCount, movieWishlistMeta } = await import("../src/lib/library.ts");
   const movie = fixtureItems.movie[0]!;
   assert.deepEqual(cardParts({ ...movie, rating: null }), ["未评分"]);
   assert.equal(cardParts({ ...movie, rating: { value: null, scale: null, label: "⭐️⭐️⭐️⭐️" } })[0], "★★★★");
+  assert.equal(movieStarCount({ value: 4, scale: null, label: "⭐️⭐️⭐️⭐️" }), 4);
+  assert.equal(movieStarCount({ value: null, scale: null, label: "★★★★★" }), 5);
+  assert.equal(movieStarCount({ value: 8, scale: 10, label: "8/10" }), null);
+  assert.equal(movieStarCount(null), null);
+  assert.deepEqual(movieWishlistMeta({ publicRating: 8.9, doubanRating: 8.9, ratingSource: null, tags: ["豆瓣TOP250", "科幻", "冒险", "惊悚"] }), {
+    publicScore: "8.9",
+    tags: ["科幻", "冒险"],
+    isTop250: true,
+  });
+  assert.deepEqual(movieWishlistMeta({ publicRating: null, doubanRating: null, ratingSource: null, tags: ["剧情"] }), {
+    publicScore: null,
+    tags: ["剧情"],
+    isTop250: false,
+  });
   assert.equal(coverBadge({ ...movie, mediaType: "电影" }), null);
   assert.equal(coverBadge({ ...movie, mediaType: null }), null);
   assert.equal(coverBadge({ ...movie, mediaType: "剧集" }), "剧集");
