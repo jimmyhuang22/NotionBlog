@@ -96,11 +96,20 @@ async function Neighbours({ item, timeZone, listHref, listLabel }: { item: Libra
         {older ? card(older, `下一${measure}`, "pager__next") : null}
       </nav>
     );
-    if (item.kind !== "game") return nav;
+    if (item.kind !== "game" && item.kind !== "movie") return nav;
     return (
       <>
         {nav}
-        <WorkEdges newer={newer} older={older} measure={measure} timeZone={timeZone} listHref={listHref} listLabel={listLabel} />
+        <WorkEdges
+          newer={newer}
+          older={older}
+          measure={measure}
+          timeZone={timeZone}
+          listHref={listHref}
+          listLabel={listLabel}
+          showFootNav={item.kind === "game"}
+          poster={item.kind === "movie"}
+        />
       </>
     );
   } catch {

@@ -13,19 +13,30 @@ export function LibraryDetailLoading() {
   const { type } = useParams<{ type: string }>();
   const kind = librarySections[type]?.kind ?? "movie";
   const lines = [42, 64, 56, 48].map(width => <span key={width} className="skeleton work-loading__line" style={{ width: `${width}%` }} />);
-  // A film's page opens on its dark band with the poster over the edge (2026-11-19); the wait takes the same shape.
+  // A film's page opens on its wide cinema hero band + full-width timeline card + centered single-column body (2026-12-09).
   if (kind === "movie") return (
     <div className="page-loading" role="status" aria-label="正在加载">
-      <div className="work-band work-loading">
-        <div className="wrap work-band__in">
-          <nav className="crumbs" aria-hidden="true"><span className="skeleton work-loading__crumb" /></nav>
-          <div className="work-band__text"><span className="skeleton work-loading__title" /></div>
+      <div className="film-band film-band--loading work-loading">
+        <div className="wrap film-band__in">
+          <nav className="game-band__nav" aria-hidden="true"><span className="skeleton work-loading__crumb" /></nav>
+          <div className="film-hero">
+            <div className="film-hero__poster work__cover"><span className="skeleton cover work-loading__cover" /></div>
+            <div className="film-hero__info" aria-hidden="true">
+              <span className="skeleton work-loading__crumb" />
+              <span className="skeleton work-loading__title" />
+              <span className="skeleton work-loading__line" style={{ width: "44%" }} />
+              <span className="skeleton work-loading__line" style={{ width: "36%" }} />
+            </div>
+          </div>
         </div>
       </div>
       <div className="wrap">
-        <div className="work-film work-loading">
-          <aside className="work-film__side"><div className="work-film__poster work__cover"><span className="skeleton cover work-loading__cover" /></div></aside>
-          <div className="work-film__main">{lines}</div>
+        <div className="film-page work-loading" aria-hidden="true">
+          <section className="card game-card game-card--dates film-dates">
+            <span className="skeleton work-loading__line" style={{ width: "86%" }} />
+            <span className="skeleton work-loading__line" style={{ width: "58%" }} />
+          </section>
+          <div className="film-page__body">{lines}</div>
         </div>
       </div>
     </div>
