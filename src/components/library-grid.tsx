@@ -13,6 +13,7 @@ import { ListTail } from "./list-tail";
 import { GameCase } from "./game-case";
 import { GamePlatformIconMark } from "./game-tag";
 import { PlatinumCup } from "./trophy-marks";
+import { MovieStars } from "./movie-stars";
 import { playWall } from "./game-wall-motion";
 import { pagingMessage, usePagedList } from "./use-paged-list";
 import { useImageFailure } from "./use-image-failure";
@@ -272,21 +273,6 @@ function GameWall({ groups, yearCounts, unit, oneFamily, hideClearStatus, arrivi
 }
 
 const gamePlatformName = (icon: GamePlatformIcon) => ({ switch: "Switch", playstation: "PlayStation", steam: "Steam", pc: "PC", "3ds": "3DS" })[icon];
-
-const STAR_PATH = "M12 2.4l2.86 5.8 6.4.93-4.63 4.51 1.09 6.37L12 17l-5.72 3.01 1.09-6.37-4.63-4.51 6.4-.93z";
-
-/** Crisp warm-gold vector stars for a movie's personal 5-star rating (星标 1, 2026-12-08). */
-function MovieStars({ count }: { count: number }) {
-  return (
-    <span className="movie-stars" aria-label={`${count} / 5 星`}>
-      {Array.from({ length: 5 }, (_, index) => (
-        <svg key={index} className={index < count ? "movie-star is-on" : "movie-star"} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d={STAR_PATH} />
-        </svg>
-      ))}
-    </span>
-  );
-}
 
 /**
  * Movies on a year-ring timeline (一乙 + 星标 1 + 想看 1, 2026-12-08), sharing the games page's sticky scroll-filling

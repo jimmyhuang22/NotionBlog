@@ -3,10 +3,13 @@ import type { ReactNode } from "react";
 import type { Book, ContentDocument, DateRange, Game, GamePlayVideo, Movie, Rating } from "../../contracts/content.ts";
 import { gameDetailArtwork, imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { dateParts, rangeLabel, ratingLabel } from "../lib/format.ts";
-import { cardTimeLabel, knownStatusLabel, libraryHref, movieRatingFact, platformChips, progressWidth, ratingDots, statusLabel, workFactText, workSentence, type LibraryItem } from "../lib/library.ts";
+import { cardTimeLabel, libraryHref, movieRatingFact, movieStarCount, platformChips, progressWidth, ratingDots, statusLabel, workSentence, type LibraryItem } from "../lib/library.ts";
 import { dateStripNotes, gameDateRows, platformDay, stripDate } from "../lib/game-dates.ts";
+import { filmDetailMeta, filmTimelineData } from "../lib/movie-dates.ts";
 import { bookRecord, excerptsHeld, gameNotes, movieRecord } from "../lib/work-record.ts";
 import { Cover } from "./library-grid";
+import { MovieStars } from "./movie-stars";
+import { FilmTimeline } from "./film-timeline";
 import { RichDocumentBody } from "./rich-document";
 import { PlatformChips } from "./platform-chips";
 import { ExcerptFold } from "./excerpt-fold";
@@ -45,70 +48,99 @@ export function WorkRecord({ item, document, quiet = false, bare = false }: { it
   return <p className="work__record-empty">还没有写下{recordWords[item.kind]}。</p>;
 }
 
-/** When the owner saw it: one day in a sentence, several as a short list of days (oldest first). */
-function Seen({ item, viewings, timeZone }: { item: Movie; viewings: Movie["watchedDate"][]; timeZone: string }) {
-  const days = viewings.map(range => rangeLabel(range, timeZone)).filter((label): label is string => !!label);
-  const verb = knownStatusLabel(item);
-  if (item.status === "wishlist" || days.length < 2) return <p className="work-film__seen">{workSentence(item, days[0] ?? null)}</p>;
-  return (
-    <div className="work-film__seen">
-      <p>{verb ? `${verb} ${days.length} 次` : "状态未记录"}</p>
-      <ul>{days.map(label => <li key={label}>{label}</li>)}</ul>
-    </div>
-  );
-}
-
 /**
- * A film (the owner's pick 甲 of 2026-11-19, "海报幕布", after Letterboxd and TMDB): the poster blurred into a dark
- * band across the page with the title on it, the poster itself standing over the band's edge, and beside the
- * write-up a column of what the owner made of it. The Notion template is read into its parts (work-record.ts).
+ * A film or series (方案 3 · 宽幕首屏 + 通栏时间线 + 专注单栏影评, 2026-12-09):
+ * wide blurred cinema backdrop housing poster + 4-layer zero-duplication metadata (top-aligned baseline),
+ * overlapping cleanly into a full-width adaptive timeline card (folding 5+ rewatches into an expandable grid),
+ * followed by a centered single-column editorial reading flow for episode notes and personal review.
  */
 export function FilmPage({ type, label, item, document, timeZone, neighbours }: { type: string; label: string; item: Movie; document: ContentDocument | null; timeZone: string; neighbours: ReactNode }) {
   const record = movieRecord(document, item.watchedDate);
-  const released = rangeLabel(item.releaseDate, timeZone);
-  const meta = [item.mediaType, item.director ? workFactText("导演", item.director, "movie") : null, item.actors.length ? workFactText("主演", item.actors.join("、"), "movie") : null, released ? workFactText("上映", released, "movie") : null]
-    .filter((part): part is string => !!part).join(" · ");
+  const timeline = filmTimelineData(item, record.viewings, timeZone);
+  const meta = filmDetailMeta(item, timeline?.viewingCount ?? 0);
+  const stars = movieStarCount(item.rating);
+  const personalScore = stars !== null
+    ? (item.rating?.value !== null && item.rating?.value !== undefined && Number.isFinite(item.rating.value) ? item.rating.value.toFixed(1) : `${stars}.0`)
+    : null;
   const publicRating = movieRatingFact(item);
+  const actors = item.actors.length ? item.actors.join("、") : null;
   const band = item.cover ? { "--band": `url("${imagePreviewSrc(item.cover, 400)}")` } as React.CSSProperties : undefined;
   return (
     <>
-      <div className={`work-band${item.cover ? "" : " work-band--plain"}`} style={band}>
-        <div className="wrap work-band__in">
-          <nav className="crumbs" aria-label="面包屑">
-            <Link href={libraryHref(type, null, null)}>{label}</Link><span aria-hidden="true">›</span><span aria-current="page">{item.title}</span>
+      <div className={`film-band${item.cover ? "" : " film-band--plain"}`} style={band}>
+        <div className="wrap film-band__in">
+          <nav className="game-band__nav" aria-label="返回">
+            <Link className="game-band__back" href={libraryHref(type, null, null)}>
+              <svg className="game-band__back-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12.5 8H4M7.5 4.5L4 8l3.5 3.5" /></svg>
+              <span>返回{label}</span>
+            </Link>
           </nav>
-          <div className="work-band__text">
-            <h1 className="work-band__title">{item.title}</h1>
-            {item.originalTitle && item.originalTitle !== item.title ? <p className="work-band__original">{item.originalTitle}</p> : null}
-            {meta ? <p className="work-band__meta">{meta}</p> : null}
+          <div className="film-hero">
+            <div className="film-hero__poster work__cover">
+              <Cover image={item.cover} title={item.title} previewWidth={800} eager />
+            </div>
+            <div className="film-hero__info">
+              <div className="film-hero__eyebrow">
+                <span className="film-hero__kind">{meta.kindLabel}</span>
+                {meta.genres.length ? <><span className="film-hero__dot" aria-hidden="true">·</span><span className="film-hero__genres">{meta.genres.join(" / ")}</span></> : null}
+                {meta.isTop250 ? <span className="film-hero__top250">豆瓣 TOP 250</span> : null}
+              </div>
+              <div className="film-hero__titles">
+                <h1 className="film-hero__title">{item.title}</h1>
+                {item.originalTitle && item.originalTitle !== item.title ? <p className="film-hero__orig">{item.originalTitle}</p> : null}
+              </div>
+              {item.director || actors ? (
+                <div className="film-hero__credits">
+                  {item.director ? <span className="film-hero__credit"><small>导演</small><b>{item.director}</b></span> : null}
+                  {item.director && actors ? <span className="film-hero__dot" aria-hidden="true">·</span> : null}
+                  {actors ? <span className="film-hero__credit"><small>主演</small><b>{actors}</b></span> : null}
+                </div>
+              ) : null}
+              <div className="film-hero__scores">
+                <span className={`film-hero__state${item.status === "wishlist" ? " film-hero__state--wish" : ""}`}><i aria-hidden="true" />{meta.statusText}</span>
+                {stars !== null ? (
+                  <span className="film-hero__mine">
+                    <MovieStars count={stars} size="lg" />
+                    <b>{personalScore}</b>
+                  </span>
+                ) : item.rating ? (
+                  <span className="film-hero__mine"><b>{ratingLabel(item.rating)}</b></span>
+                ) : null}
+                {publicRating ? (
+                  <span className="film-hero__pub">
+                    <small>{publicRating[0]}</small>
+                    <b>{publicRating[1]}</b>
+                  </span>
+                ) : null}
+              </div>
+            </div>
           </div>
         </div>
       </div>
       <div className="wrap">
-        <div className="work-film">
-          <aside className="work-film__side">
-            <div className="work-film__poster work__cover"><Cover image={item.cover} title={item.title} previewWidth={800} /></div>
-            {/* On phones the band is too narrow for this line; it follows the poster instead. */}
-            {meta ? <p className="work-film__meta" aria-hidden="true">{meta}</p> : null}
-            <dl className="work-film__mine">
-              <div><dt className="visually-hidden">我的评分</dt><RatingValue rating={item.rating} /></div>
-              <div><dt className="visually-hidden">看过的日期</dt><dd><Seen item={item} viewings={record.viewings} timeZone={timeZone} /></dd></div>
-              {publicRating ? <div className="work-film__fact"><dt>{publicRating[0]}</dt><dd>{publicRating[1]}</dd></div> : null}
-            </dl>
-          </aside>
-          <div className="work-film__main">
-            {item.tags.length ? <p className="reading__tags">{item.tags.map(tag => <span key={tag} className="tag">{tag}</span>)}</p> : null}
+        <div className={`film-page${timeline ? "" : " film-page--no-timeline"}`}>
+          {timeline ? <FilmTimeline data={timeline} /> : null}
+          <div className="film-page__body">
             {record.episodes.length ? (
-              <section className="work-episodes" aria-label="分集摘录">
-                <h2 className="work-episodes__title">分集摘录<small>{record.episodes.length} 集</small></h2>
-                <ol className="work-episodes__list">
+              <section className="film-episodes" aria-label="分集摘录">
+                <div className="film-episodes__head">
+                  <h2 className="film-episodes__title">分集摘录</h2>
+                  <small>{record.episodes.length} 集</small>
+                </div>
+                <ol className="film-episodes__list">
                   {record.episodes.map(episode => (
-                    <li key={episode.number}><b>第 {episode.number} 集{episode.name ? <small>{episode.name}</small> : null}</b><span>{episode.text}</span></li>
+                    <li key={episode.number}>
+                      <div className="film-episodes__num">
+                        <b>EP {String(episode.number).padStart(2, "0")}</b>
+                        {episode.name ? <small>{episode.name}</small> : null}
+                      </div>
+                      <p>{episode.text}</p>
+                    </li>
                   ))}
                 </ol>
               </section>
             ) : null}
-            <WorkRecord item={item} document={record.document} />
+            <WorkRecord item={item} document={record.document} quiet={record.episodes.length > 0} bare />
             {neighbours}
           </div>
         </div>
