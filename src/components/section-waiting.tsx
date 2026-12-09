@@ -51,30 +51,33 @@ export function SectionWaiting({ path, heading }: { path: string; heading?: Reac
     </div>
   );
 
+  // Movies & books share the wide year-ring wall with flush-left status tabs and year strip (2026-12-08 / 2026-12-10).
   if (library) return (
-    <div className="wrap page-loading" role="status" aria-label={label}>
-      <header className="page-head library__head">
-        {head}
-        <div className="segmented" aria-hidden="true">
+    <div className={`wrap wrap--wide movie-page${library.kind === "book" ? " book-page" : ""} page-loading`} role="status" aria-label={label}>
+      <header className="page-head library__head">{head}</header>
+      <div className="movie-tools" aria-hidden="true">
+        <div className="segmented segmented--tabs">
           {library.tabs.map(([value, name]) => <a key={value} aria-current={value === library.defaultStatus ? "true" : undefined}>{name}</a>)}
         </div>
-      </header>
-      <div className="library__filters" aria-hidden="true">
-        <span className="skeleton waiting__years" />
-        <SortShell label="最近" />
-      </div>
-      <section className="library__group" aria-hidden="true">
-        <div className="section-title"><span className="skeleton skeleton--text" style={{ width: 64 }} /></div>
-        <div className={`library__grid library__grid--${library.kind}`}>
-          {Array.from({ length: 12 }, (_, index) => (
-            <div key={index} className="library__item">
-              <span className="library__cover"><span className="cover-slot"><span className="cover cover--empty cover--waiting" /></span></span>
-              <span className="library__title"><span className="skeleton skeleton--text" style={{ width: "72%" }} /></span>
-              <span className="library__meta"><span className="skeleton skeleton--text" style={{ width: "48%" }} /></span>
-            </div>
-          ))}
+        <div className="movie-tools__right">
+          <span className="skeleton waiting__years" />
+          <SortShell label="最近" />
         </div>
-      </section>
+      </div>
+      <div className={`game-line movie-line${library.kind === "book" ? " book-line" : ""}`} aria-hidden="true">
+        <section className="game-year">
+          <div className="game-year__mark"><span className="skeleton skeleton--text" style={{ width: 96, height: 40 }} /></div>
+          <div className={library.kind === "book" ? "book-grid" : "movie-grid"}>
+            {Array.from({ length: 10 }, (_, index) => (
+              <div key={index} className={library.kind === "book" ? "library__item book-card" : "library__item movie-card"}>
+                <span className={library.kind === "book" ? "book-cover" : "movie-poster"}><span className="cover-slot"><span className="cover cover--empty cover--waiting" /></span></span>
+                <span className={library.kind === "book" ? "book-card__title" : "movie-card__title"}><span className="skeleton skeleton--text" style={{ width: "74%" }} /></span>
+                <span className={library.kind === "book" ? "book-card__author" : "movie-card__sub"}><span className="skeleton skeleton--text" style={{ width: "48%" }} /></span>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 

@@ -6,8 +6,8 @@ import type { ImageAsset, Page } from "../../contracts/content.ts";
 import { gameDetailArtworkForViewport, gameDetailDesktopMedia, imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { dateParts, rangeLabel, ratingLabel } from "../lib/format.ts";
 import { runsBy } from "../lib/runs.ts";
-import { cardParts, cardTimeLabel, coverBadge, gameCaseFace, gameYearFacts, itemDate, knownStatusLabel, movieRatingFact, movieStarCount, movieWishlistMeta, platformChips, workSentence, type GamePlatformIcon, type LibraryItem, type LibraryOrder } from "../lib/library.ts";
-import type { Game, Movie } from "../../contracts/content.ts";
+import { bookCardMeta, bookReadingDays, cardTimeLabel, coverBadge, gameCaseFace, gameYearFacts, itemDate, movieRatingFact, movieStarCount, movieWishlistMeta, platformChips, workSentence, type GamePlatformIcon, type LibraryItem, type LibraryOrder } from "../lib/library.ts";
+import type { Book, Game, Movie } from "../../contracts/content.ts";
 import { LinkPending } from "./link-pending";
 import { ListTail } from "./list-tail";
 import { GameCase } from "./game-case";
@@ -396,6 +396,144 @@ function MovieWall({ groups, yearCounts, unit, status, year, timeZone, arriving,
   );
 }
 
+/**
+ * Books shelf & reading desk (方案乙, 2026-12-10):
+ * - "在读" renders full-width 2-column horizontal reading desk cards highlighting active reading progress.
+ * - "已读" renders a sticky scroll-filling year-ring timeline (showing book count only, no total pages) beside
+ *   tactile spine-grooved book covers with author, Douban score, and primary genre tag (no total pages on cards).
+ * - "想读" renders a clean 6-column full-width book wall.
+ */
+function BookWall({ groups, yearCounts, unit, status, year, timeZone, arriving, run, itemClass, itemStyle }: {
+  groups: Group[];
+  yearCounts?: Record<string, number>;
+  unit: string;
+  status: string | null;
+  year: string | null;
+  timeZone: string;
+  arriving: boolean;
+  run: { label: string; count: number | null };
+  itemClass: (item: LibraryItem) => string;
+  itemStyle: (item: LibraryItem) => CSSProperties;
+}) {
+  const line = useRef<HTMLDivElement>(null);
+  const structureKey = groups.map(group => `${group.key}:${group.items[0]?.id ?? ""}:${group.items.length}`).join("|");
+  useYearRings(line, structureKey);
+  useLayoutEffect(() => {
+    const element = line.current;
+    if (element && arriving) playWall(element);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only play once when a newly filtered wall mounts
+  }, []);
+
+  const eagerIds = new Set(groups.flatMap(group => group.items).slice(0, 12).map(item => item.id));
+  const isReading = status === "reading";
+  const isWishlist = status === "wishlist";
+
+  if (isReading) {
+    const books = groups.flatMap(group => group.items).filter((item): item is Book => item.kind === "book");
+    const active = books.filter(book => bookCardMeta(book).progressPercent !== null);
+    const unlogged = books.filter(book => bookCardMeta(book).progressPercent === null);
+    const ordered = [...active, ...unlogged];
+    return (
+      <div ref={line} className="book-desk-wrap">
+        <div className="book-desk-head">
+          <h2>正在阅读</h2>
+          <small>{books.length} {unit}{active.length ? ` · ${active.length} ${unit}已记进度` : ""}</small>
+        </div>
+        <div className="book-desk-grid">
+          {ordered.map(book => {
+            const meta = bookCardMeta(book);
+            const started = book.readingDate?.start
+              ? rangeLabel({ start: book.readingDate.start, end: null, precision: book.readingDate.precision }, timeZone)
+              : null;
+            return (
+              <WorkLink key={book.id} href={book.href} cover={book.cover} kind="book" className={`${itemClass(book)} book-desk card`} style={itemStyle(book)}>
+                <span className="book-cover book-cover--desk">
+                  <Cover image={book.cover} title={book.title} previewWidth={400} eager={eagerIds.has(book.id)} />
+                </span>
+                <span className="book-desk__body">
+                  {meta.primaryTag || meta.doubanScore || meta.personalLabel ? (
+                    <span className="book-desk__top">
+                      {meta.primaryTag ? <span className="book-desk__tag">{meta.primaryTag}</span> : null}
+                      {meta.doubanScore ? <span className="book-card__score">豆瓣 {meta.doubanScore}</span> : null}
+                      {meta.personalLabel ? <span className="book-card__personal">{meta.personalLabel}</span> : null}
+                    </span>
+                  ) : null}
+                  <span className="book-desk__title" title={book.title}>{book.title}</span>
+                  {meta.author ? <span className="book-desk__author">{meta.author}</span> : null}
+                  <span className="book-desk__foot">
+                    {meta.progressPercent !== null ? (
+                      <>
+                        <span className="book-desk__prog-row">
+                          <b>{meta.progressPercent}%</b>
+                          {meta.progressPages ? <small>{meta.progressPages}</small> : null}
+                          {started ? <small className="book-desk__date">{started} 开始</small> : null}
+                        </span>
+                        <span className="book-desk__bar" aria-hidden="true"><i style={{ width: `${meta.progressPercent}%` }} /></span>
+                      </>
+                    ) : (
+                      <span className="book-desk__prog-row">
+                        <small>{started ? `${started} 开始` : "在读"}</small>
+                      </span>
+                    )}
+                  </span>
+                </span>
+                <LinkPending />
+              </WorkLink>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  const isRunWall = isWishlist || (groups.length === 1 && groups[0]!.label === null);
+
+  const card = (book: Book, groupKey: string) => {
+    const meta = bookCardMeta(book);
+    const readDate = withinYear(rangeLabel(itemDate(book), timeZone), headingYear(groupKey, year));
+    const days = book.status === "read" ? bookReadingDays(book.readingDate, timeZone) : null;
+    const hoverText = readDate ? (days ? `${readDate} · 用时 ${days} 天` : readDate) : null;
+    return (
+      <WorkLink key={book.id} href={book.href} cover={book.cover} kind="book" className={`${itemClass(book)} book-card`} style={itemStyle(book)}>
+        <span className="book-cover">
+          <Cover image={book.cover} title={book.title} previewWidth={400} eager={eagerIds.has(book.id)} />
+          {hoverText ? <span className="book-cover__hover" aria-hidden="true">{hoverText}</span> : null}
+        </span>
+        <span className="book-card__title" title={book.title}>{book.title}</span>
+        {meta.author ? <span className="book-card__author">{meta.author}</span> : null}
+        {meta.personalLabel || meta.doubanScore || meta.primaryTag ? (
+          <span className="book-card__meta">
+            {meta.personalLabel ? <span className="book-card__personal">{meta.personalLabel}</span> : null}
+            {meta.doubanScore ? <span className="book-card__score">豆瓣 {meta.doubanScore}</span> : null}
+            {meta.primaryTag ? <span className="book-card__tag">{meta.primaryTag}</span> : null}
+          </span>
+        ) : null}
+        <LinkPending />
+      </WorkLink>
+    );
+  };
+
+  return (
+    <div ref={line} className={isRunWall ? "game-line movie-line book-line game-line--run-wall" : "game-line movie-line book-line"}>
+      <div className="game-line__spine" aria-hidden="true"><i /></div>
+      {groups.map(group => {
+        const label = group.label === null ? run.label : group.key === "unknown" ? "无日期" : group.label;
+        const count = group.label === null ? run.count : yearCounts?.[group.key === "unknown" ? "undated" : group.key] ?? null;
+        const books = group.items.filter((item): item is Book => item.kind === "book");
+        return (
+          <section key={`${group.key}:${group.items[0]?.id}`} className={isRunWall ? "game-year game-year--run" : "game-year"}>
+            <div className="game-year__mark">
+              <h2 className={/^\d{4}$/u.test(label) ? "game-year__num" : "game-year__num game-year__num--word"}>{label}</h2>
+              {count ? <p className="game-year__facts"><b>{count} {unit}</b></p> : null}
+            </div>
+            <div className={isRunWall ? "book-grid book-grid--run" : "book-grid"}>{books.map(book => card(book, group.key))}</div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 export function LibraryGrid({ kind, status, platform = null, year = null, order = null, unit, initial, pageSize, timeZone, yearCounts, runLabel, emptyPlatform = null }: {
   kind: LibraryItem["kind"]; status: string | null;
   /** Games: one platform family ("switch", "playstation", "steam", "pc") or null for every platform. */
@@ -428,6 +566,16 @@ export function LibraryGrid({ kind, status, platform = null, year = null, order 
       </section>
     </div>
   );
+  if (!items.length && kind === "book") return (
+    <div className="game-line movie-line book-line">
+      <section className="game-year game-year--run">
+        <div className="game-year__mark"><h2 className="game-year__num game-year__num--word">{runLabel ?? "全部"}</h2><p className="game-year__facts"><b>0 {unit}</b></p></div>
+        <div className="game-empty" role="status">
+          <p>{year === "undated" ? "这个分类下没有未记日期的书。" : year ? "这一年还没有书。" : `${runLabel ?? ""}里还没有书。`}</p>
+        </div>
+      </section>
+    </div>
+  );
   if (!items.length) return <div className="state"><p>{year === "undated" ? "这个分类下没有未记日期的内容。" : year ? "这一年在这个分类下没有内容。" : "这个分类下还没有内容。"}</p></div>;
   return (
     <>
@@ -442,33 +590,12 @@ export function LibraryGrid({ kind, status, platform = null, year = null, order 
           run={year ? { label: year === "undated" ? "无日期" : year, count: yearCounts?.[year] ?? total } : { label: runLabel ?? "全部", count: total }}
           itemClass={item => appended.has(item.id) ? "library__item is-appended" : arriving && firstRows.has(item.id) ? "library__item is-arriving" : "library__item"}
           itemStyle={item => (arriving && firstRows.has(item.id) ? arrivalStyle(firstRows.get(item.id)!) : {})} />
-      ) : groupByYear(items, timeZone, year !== null).map(group => (
-        <section key={`${group.key}:${group.items[0]?.id}`} className="library__group">
-          {group.label ? <h2 className="section-title">{group.label}</h2> : null}
-          <div className={`library__grid library__grid--${kind}`}>
-            {group.items.map(item => (
-              <WorkLink key={item.id} href={item.href} cover={item.cover} kind={kind}
-                className={appended.has(item.id) ? "library__item is-appended" : arriving && firstRows.has(item.id) ? "library__item is-arriving" : "library__item"}
-                style={arriving && firstRows.has(item.id) ? arrivalStyle(firstRows.get(item.id)!) : undefined}>
-                <span className="library__cover">
-                  <Cover image={item.cover} title={item.title} previewWidth={400} />
-                  {coverBadge(item) ? <span className="library__badge">{coverBadge(item)}</span> : null}
-                </span>
-                <span className="library__title" title={kind === "book" ? undefined : item.title}>{item.title}</span>
-                {item.kind === "game" ? null : (
-                  <>
-                    {/* One piece per fact, so the line wraps between facts and the dots between them never start or end a line. */}
-                    <span className="library__meta">{[...(status ? [] : [knownStatusLabel(item)]), ...cardParts(item)].filter(Boolean).map((part, index) => <span key={index}>{part}</span>)}</span>
-                    {/* On hover the facts give way to the page's own sentence, "1 月 30 日看过" (X-08, X-09); for the eye only. */}
-                    <span className="library__said" aria-hidden="true">{workSentence(item, withinYear(rangeLabel(itemDate(item), timeZone), headingYear(group.key, year)))}</span>
-                  </>
-                )}
-                <LinkPending />
-              </WorkLink>
-            ))}
-          </div>
-        </section>
-      ))}
+      ) : (
+        <BookWall groups={groupByYear(items, timeZone, status === "wishlist")} yearCounts={yearCounts} unit={unit} status={status} year={year} timeZone={timeZone} arriving={arriving}
+          run={year ? { label: year === "undated" ? "无日期" : year, count: yearCounts?.[year] ?? total } : { label: runLabel ?? "全部", count: total }}
+          itemClass={item => appended.has(item.id) ? "library__item is-appended" : arriving && firstRows.has(item.id) ? "library__item is-arriving" : "library__item"}
+          itemStyle={item => (arriving && firstRows.has(item.id) ? arrivalStyle(firstRows.get(item.id)!) : {})} />
+      )}
       {paged ? <ListTail className="library__more" paging={paging} label="加载更多" status={pagingMessage(paging.problem, items.length, unit, total)} /> : null}
     </>
   );
