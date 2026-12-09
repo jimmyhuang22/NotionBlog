@@ -445,12 +445,12 @@
  * the hand stays for page and section titles, months, the header and the owner's name (the owner, 2026-11-18,
  * from the side-by-side of 2026-11-16).
  */
-:root:not([data-skin]) :is(.library__title, .movie-card__title, .event__title, .work-line__title, .bili-card__title, .home-works__title, .works-card__title, .work-card__title, .entry__card-title) { font-family: var(--font-sans); -webkit-text-stroke: 0; }
-:root:not([data-skin]) :is(.library__title, .movie-card__title) { font-size: var(--text-base); font-weight: 500; }
-:is([data-skin="apple"], [data-skin="y2k"]) .movie-card__title { font-family: var(--font-sans); font-size: var(--text-base); font-weight: 600; }
-[data-skin="island"] :is(.movie-card__title, .movie-feature__title) { font-family: var(--font-round); font-weight: 800; }
-[data-skin="apple"] .movie-feature__title { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.02em; }
-[data-skin="y2k"] .movie-feature__title { font-weight: 800; letter-spacing: -0.01em; }
+:root:not([data-skin]) :is(.library__title, .movie-card__title, .book-card__title, .event__title, .work-line__title, .bili-card__title, .home-works__title, .works-card__title, .work-card__title, .entry__card-title) { font-family: var(--font-sans); -webkit-text-stroke: 0; }
+:root:not([data-skin]) :is(.library__title, .movie-card__title, .book-card__title) { font-size: var(--text-base); font-weight: 500; }
+:is([data-skin="apple"], [data-skin="y2k"]) :is(.movie-card__title, .book-card__title) { font-family: var(--font-sans); font-size: var(--text-base); font-weight: 600; }
+[data-skin="island"] :is(.movie-card__title, .movie-feature__title, .book-card__title, .book-desk__title, .book-desk-head h2) { font-family: var(--font-round); font-weight: 800; }
+[data-skin="apple"] :is(.movie-feature__title, .book-desk__title, .book-desk-head h2) { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.02em; }
+[data-skin="y2k"] :is(.movie-feature__title, .book-desk__title, .book-desk-head h2) { font-weight: 800; letter-spacing: -0.01em; }
 :root:not([data-skin]) :is(.event__title, .work-line__title, .bili-card__title, .home-works__title, .works-card__title, .work-card__title) { font-weight: 500; }
 /* A cover still on its way keeps no edge, as before (library.css). */
 :root:not([data-skin]) .cover--waiting + .cover { box-shadow: none; }
