@@ -154,7 +154,8 @@
 .work__edges, .work__foot-nav { display: none; }
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   .work__edges { display: block; }
-  .work-game__main .work__neighbours, .work-game__main .work__neighbours-pending { display: none; }
+  .work-game__main .work__neighbours, .work-game__main .work__neighbours-pending,
+  .film-page__body .work__neighbours, .film-page__body .work__neighbours-pending { display: none; }
   .work__foot-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 8px; padding: 14px 18px; border-radius: var(--radius-md); background: var(--card); box-shadow: 0 0 0 1px var(--rule); font-size: var(--text-sm); }
   .work__foot-nav a { color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .work__foot-nav a:hover { color: var(--accent); }
@@ -170,6 +171,8 @@
   .work__edge--next .work__edge-body { flex-direction: row-reverse; text-align: right; }
   .work__edge-cover { flex: none; width: 104px; }
   .work__edge-cover .cover { width: 104px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-xs); box-shadow: none; }
+  .work__edges--poster .work__edge-cover { width: 52px; }
+  .work__edges--poster .work__edge-cover .cover { width: 52px; aspect-ratio: 2 / 3; }
   .work__edge-cover .cover--empty span { display: none; }
   .work__edge-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
   .work__edge-text b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-family: var(--font-hand); font-size: var(--text-md); font-weight: 400; color: var(--ink); }
@@ -434,7 +437,7 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
 
 /* What the list holds: the statuses as written tabs under the stage, in line with the cases, and the platforms beside
  * them as a lifted strip with a dark block that slides to the one chosen (丙); a glass dock carries both once out of sight. */
-.game-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 26px 0 0 calc(var(--mark-w) + var(--mark-gap)); }
+.game-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 26px 0 0; }
 .game-tools > * { min-width: 0; max-width: 100%; }
 :root:not([data-skin="apple"]) .game-tools .segmented--tabs > a { min-height: 46px; font-family: var(--font-hand); font-size: var(--text-xl); font-weight: 400; }
 :root:not([data-skin="apple"]) .game-tools .segmented--tabs > a[aria-current] { font-weight: 400; }

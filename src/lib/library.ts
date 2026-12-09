@@ -87,6 +87,35 @@ export function movieRatingFact(item: Pick<Movie, "publicRating" | "ratingSource
   return [label, String(value)];
 }
 
+/**
+ * Five-star count for a movie's personal rating so list cards render crisp vector stars instead of raw yellow emoji.
+ * Returns null when the rating is absent or uses a different scale (e.g. out of 10 or free text).
+ */
+export function movieStarCount(rating: Rating | null): number | null {
+  if (!rating) return null;
+  if (rating.value !== null && Number.isFinite(rating.value) && (rating.scale === null || rating.scale === 5)) {
+    const rounded = Math.round(rating.value);
+    if (rounded >= 1 && rounded <= 5 && (rating.scale === 5 || /[⭐★]/u.test(rating.label))) return rounded;
+  }
+  const stars = (rating.label.match(/[⭐★]/gu) ?? []).length;
+  if (stars >= 1 && stars <= 5 && rating.label.replace(/[⭐★\uFE0F\s]/gu, "") === "") return stars;
+  return null;
+}
+
+export interface MovieWishlistMeta {
+  publicScore: string | null;
+  tags: string[];
+  isTop250: boolean;
+}
+
+/** What a wishlist movie card surfaces in place of repetitive "未评分": its public score, TOP 250 badge, and genres. */
+export function movieWishlistMeta(item: Pick<Movie, "publicRating" | "doubanRating" | "ratingSource" | "tags">): MovieWishlistMeta {
+  const score = movieRatingFact(item)?.[1] ?? null;
+  const isTop250 = item.tags.some(tag => /^豆瓣\s*top\s*250$/iu.test(tag.trim()));
+  const tags = item.tags.filter(tag => !/^豆瓣\s*top\s*250$/iu.test(tag.trim())).slice(0, 2);
+  return { publicScore: score, tags, isTop250 };
+}
+
 /** Use the same date as the list's sorting and year filter. */
 export function itemDate(item: LibraryItem): DateRange | null {
   return item.kind === "movie" ? item.watchedDate : item.kind === "book" ? item.readingDate : gameBrowsingDate(item);
