@@ -14,12 +14,13 @@ export interface MovieYearChoice { value: string | null; label: string; count: n
  * ("看过" / "想看") aligned with the poster wall, paired on dated views with a lifted sliding year strip and sort
  * toggle. Scrolling past the toolbar brings up a compact glass dock at the bottom of the screen (hidden over footer).
  */
-export function MovieTools({ statuses, current, years, year, sort }: {
+export function MovieTools({ statuses, current, years, year, sort, unit = "部" }: {
   statuses: MovieStatusChoice[];
   current: string;
   years: MovieYearChoice[] | null;
   year: string | null;
   sort?: ReactNode;
+  unit?: string;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [docked, setDocked] = useState(false);
@@ -61,10 +62,10 @@ export function MovieTools({ statuses, current, years, year, sort }: {
   ));
 
   const yearLinks = years?.map(choice => (
-    <Link key={choice.value ?? "all"} href={choice.href} scroll={false} title={`${choice.count} 部`} aria-current={choice.value === year ? "true" : undefined}>
+    <Link key={choice.value ?? "all"} href={choice.href} scroll={false} title={`${choice.count} ${unit}`} aria-current={choice.value === year ? "true" : undefined}>
       <span className="movie-tools__label">
         <span className="movie-tools__name">{choice.label}</span>
-        {choice.value !== null ? <small className="movie-tools__count">{choice.count}<span className="visually-hidden"> 部</span></small> : null}
+        {choice.value !== null ? <small className="movie-tools__count">{choice.count}<span className="visually-hidden"> {unit}</span></small> : null}
       </span>
       <LinkPending />
     </Link>

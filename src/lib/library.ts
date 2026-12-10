@@ -1,5 +1,5 @@
 import type { Book, DateRange, Game, GamePlatformCategory, Movie, Rating, TimeAmount } from "../../contracts/content.ts";
-import { ratingLabel } from "./format.ts";
+import { dateParts, ratingLabel } from "./format.ts";
 import type { YearChoice } from "./year-filter.ts";
 import { gameBrowsingDate } from "./content/game-date.ts";
 import { gameCaseAspectRatio, gameCasePlatformKey, selectGameCasePlatform } from "./content/game-case.ts";
@@ -246,6 +246,42 @@ function bookParts(item: Book): string[] {
   const parts = [item.authors.join("、") || null, item.status === "reading" && item.progressPercent !== null ? `${item.progressPercent}%` : null,
     item.personalRating ? ratingLabel(item.personalRating) : null];
   return parts.filter((part): part is string => Boolean(part));
+}
+
+export interface BookCardMeta {
+  author: string | null;
+  doubanScore: string | null;
+  personalLabel: string | null;
+  primaryTag: string | null;
+  progressPercent: number | null;
+  progressPages: string | null;
+}
+
+/** Shelf and reading-desk metadata for a book card (方案乙, 2026-12-10; omits total pages on shelf cards). */
+export function bookCardMeta(
+  item: Pick<Book, "authors" | "doubanRating" | "personalRating" | "tags" | "progressPercent" | "pagesRead" | "totalPages">,
+): BookCardMeta {
+  const author = item.authors.join("、").trim() || null;
+  const doubanScore = item.doubanRating !== null && Number.isFinite(item.doubanRating) ? item.doubanRating.toFixed(1) : null;
+  const personalLabel = item.personalRating ? ratingLabel(item.personalRating) : null;
+  const primaryTag = item.tags[0]?.trim() || null;
+  const progressPercent = item.progressPercent !== null && Number.isFinite(item.progressPercent)
+    ? Math.max(0, Math.min(100, item.progressPercent))
+    : null;
+  const progressPages = progressPercent !== null && item.pagesRead !== null && item.totalPages !== null
+    ? `${item.pagesRead} / ${item.totalPages} 页`
+    : null;
+  return { author, doubanScore, personalLabel, primaryTag, progressPercent, progressPages };
+}
+
+/** Whole inclusive days spent reading a completed book when start and end differ; null otherwise. */
+export function bookReadingDays(range: DateRange | null, timeZone: string): number | null {
+  if (!range?.end) return null;
+  const start = dateParts(range.start, range.precision, timeZone);
+  const end = dateParts(range.end, range.precision, timeZone);
+  if (!start || !end) return null;
+  const days = Math.round((Date.UTC(end.year, end.month - 1, end.day) - Date.UTC(start.year, start.month - 1, start.day)) / 86_400_000) + 1;
+  return days > 1 ? days : null;
 }
 
 /**

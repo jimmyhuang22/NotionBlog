@@ -12,11 +12,11 @@
 let snapshot: { at: number; boxes: Map<string, { x: number; y: number }> } | null = null;
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
-const caseOf = (item: Element) => item.querySelector<HTMLElement>(".game-case, .movie-poster") ?? (item as HTMLElement);
+const caseOf = (item: Element) => item.querySelector<HTMLElement>(".game-case, .movie-poster, .book-cover") ?? (item as HTMLElement);
 
 export function recordWall() {
   const boxes = new Map<string, { x: number; y: number }>();
-  for (const item of document.querySelectorAll(":is(.game-page, .movie-page):not(.page-loading) :is(.game-line, .movie-line) .library__item")) {
+  for (const item of document.querySelectorAll(":is(.game-page, .movie-page, .book-page):not(.page-loading) :is(.game-line, .movie-line, .book-line, .book-desk-wrap) .library__item")) {
     const href = item.getAttribute("href");
     if (!href) continue;
     const box = caseOf(item).getBoundingClientRect();

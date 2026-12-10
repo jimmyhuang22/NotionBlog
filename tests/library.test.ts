@@ -196,3 +196,49 @@ test("a game tag's platforms each have an outline when known, Switch 2 sharing t
   assert.equal(icon("Xbox"), null);
   assert.equal(icon("Demo Console"), null);
 });
+
+test("book shelf and reading desk helpers derive clean metadata without inventing progress", async () => {
+  const { bookCardMeta, bookReadingDays } = await import("../src/lib/library.ts");
+  assert.deepEqual(
+    bookCardMeta({
+      authors: ["王小波"],
+      doubanRating: 8.9,
+      personalRating: null,
+      tags: ["杂文", "文学"],
+      progressPercent: 34.6,
+      pagesRead: 83,
+      totalPages: 240,
+    }),
+    {
+      author: "王小波",
+      doubanScore: "8.9",
+      personalLabel: null,
+      primaryTag: "杂文",
+      progressPercent: 34.6,
+      progressPages: "83 / 240 页",
+    },
+  );
+  // Without progressPercent, progressPages stays null even when totalPages is known.
+  assert.deepEqual(
+    bookCardMeta({
+      authors: [],
+      doubanRating: 9,
+      personalRating: { value: 5, scale: 5, label: "★★★★★" },
+      tags: [],
+      progressPercent: null,
+      pagesRead: null,
+      totalPages: 308,
+    }),
+    {
+      author: null,
+      doubanScore: "9.0",
+      personalLabel: "5 / 5",
+      primaryTag: null,
+      progressPercent: null,
+      progressPages: null,
+    },
+  );
+  assert.equal(bookReadingDays({ start: "2022-07-04", end: "2022-07-18", precision: "date" }, "Asia/Shanghai"), 15);
+  assert.equal(bookReadingDays({ start: "2022-07-04", end: "2022-07-04", precision: "date" }, "Asia/Shanghai"), null);
+  assert.equal(bookReadingDays({ start: "2022-07-04", end: null, precision: "date" }, "Asia/Shanghai"), null);
+});
