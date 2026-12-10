@@ -247,7 +247,9 @@ export class IncrementalQueue {
     return state;
   }
   /** Capture a fixed query window. A first discovery always reconciles membership. */
-  beginDiscovery(sourceKey: string, expectedRevision: number, input: { mode: DiscoveryScan["mode"]; startedAt: number; overlapMs: number }) {
+  beginDiscovery(sourceKey: string, expectedRevision: number, input: {
+    mode: DiscoveryScan["mode"]; startedAt: number; overlapMs: number; alignSinceToMinute?: true;
+  }) {
     this.source(sourceKey); integer(expectedRevision); integer(input.startedAt, 0, 8_640_000_000_000_000); integer(input.overlapMs, 0, 86_400_000);
     if (input.mode !== "changes" && input.mode !== "membership") fail();
     return this.transaction(() => {
@@ -255,7 +257,8 @@ export class IncrementalQueue {
       if (state.scan) fail("DISCOVERY_SCAN_ACTIVE");
       if (state.watermark !== null && input.startedAt < state.watermark) fail("DISCOVERY_CLOCK_INVALID");
       const mode = state.watermark === null ? "membership" : input.mode;
-      const since = mode === "changes" ? Math.max(0, state.watermark! - input.overlapMs) : null;
+      const lowerBound = mode === "changes" ? Math.max(0, state.watermark! - input.overlapMs) : null;
+      const since = lowerBound !== null && input.alignSinceToMinute ? Math.floor(lowerBound / 60_000) * 60_000 : lowerBound;
       this.db.prepare(`INSERT INTO discovery(source,revision,scan_id,mode,phase,started_at,since) VALUES(?,?,?,?,'query',?,?)
         ON CONFLICT(source) DO UPDATE SET revision=excluded.revision,scan_id=excluded.scan_id,mode=excluded.mode,
         phase='query',started_at=excluded.started_at,since=excluded.since,cursor=NULL,after_key=NULL,pages=0`)
