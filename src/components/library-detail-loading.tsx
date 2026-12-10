@@ -41,13 +41,31 @@ export function LibraryDetailLoading() {
       </div>
     </div>
   );
-  // A book's page is the shelf: the cover in a left column, the title and the reading beside it (2026-11-19).
+  // A book's page opens on its quiet paper studio hero + full-width reading journey + centered single-column body (2026-12-10).
   if (kind === "book") return (
-    <div className="wrap page-loading" role="status" aria-label="正在加载">
-      <nav className="crumbs" aria-hidden="true"><span className="skeleton work-loading__crumb" /></nav>
-      <div className="work-book work-loading">
-        <aside className="work-book__side"><div className="work-book__cover work__cover"><span className="skeleton cover work-loading__cover" /></div></aside>
-        <div className="work-book__main"><span className="skeleton work-loading__title" />{lines}</div>
+    <div className="page-loading" role="status" aria-label="正在加载">
+      <div className="book-band work-loading">
+        <div className="wrap book-band__in">
+          <nav className="game-band__nav" aria-hidden="true"><span className="skeleton work-loading__crumb" /></nav>
+          <div className="book-hero">
+            <div className="book-poster work__cover"><span className="skeleton cover work-loading__cover" /></div>
+            <div className="book-hero__info" aria-hidden="true">
+              <span className="skeleton work-loading__crumb" />
+              <span className="skeleton work-loading__title" />
+              <span className="skeleton work-loading__line" style={{ width: "36%" }} />
+              <span className="skeleton work-loading__line" style={{ width: "48%" }} />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="wrap">
+        <div className="book-detail-page work-loading" aria-hidden="true">
+          <section className="card game-card game-card--dates film-dates">
+            <span className="skeleton work-loading__line" style={{ width: "80%" }} />
+            <span className="skeleton work-loading__line" style={{ width: "52%" }} />
+          </section>
+          <div className="book-page__body">{lines}</div>
+        </div>
       </div>
     </div>
   );

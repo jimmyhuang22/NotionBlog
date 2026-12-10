@@ -2,17 +2,18 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Book, ContentDocument, DateRange, Game, GamePlayVideo, Movie, Rating } from "../../contracts/content.ts";
 import { gameDetailArtwork, imagePreviewSrc } from "../lib/content/image-preview.ts";
-import { dateParts, rangeLabel, ratingLabel } from "../lib/format.ts";
-import { cardTimeLabel, libraryHref, movieRatingFact, movieStarCount, platformChips, progressWidth, ratingDots, statusLabel, workSentence, type LibraryItem } from "../lib/library.ts";
+import { rangeLabel, ratingLabel } from "../lib/format.ts";
+import { cardTimeLabel, libraryHref, movieRatingFact, movieStarCount, platformChips, ratingDots, statusLabel, type LibraryItem } from "../lib/library.ts";
 import { dateStripNotes, gameDateRows, platformDay, stripDate } from "../lib/game-dates.ts";
 import { filmDetailMeta, filmTimelineData } from "../lib/movie-dates.ts";
-import { bookRecord, excerptsHeld, gameNotes, movieRecord } from "../lib/work-record.ts";
+import { bookJourneyData, bookReviewDocument, type BookJourneyData } from "../lib/book-dates.ts";
+import { bookRecord, gameNotes, movieRecord } from "../lib/work-record.ts";
 import { Cover } from "./library-grid";
 import { MovieStars } from "./movie-stars";
 import { FilmTimeline } from "./film-timeline";
+import { BookPanel } from "./book-panel";
 import { RichDocumentBody } from "./rich-document";
 import { PlatformChips } from "./platform-chips";
-import { ExcerptFold } from "./excerpt-fold";
 import { GamePanel } from "./game-panel";
 import { GameIntro } from "./game-intro";
 import { WorksCard } from "./works-card";
@@ -150,89 +151,126 @@ export function FilmPage({ type, label, item, document, timeZone, neighbours }: 
 }
 
 
-/** Days from the first to the last, both counted; null when either side cannot be read as a day. */
-function daysBetween(start: string, end: string, precision: DateRange["precision"], timeZone: string): number | null {
-  const a = dateParts(start, precision, timeZone), b = dateParts(end, precision, timeZone);
-  if (!a || !b) return null;
-  const days = Math.round((Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86400000) + 1;
-  return days > 0 ? days : null;
-}
-
-/**
- * The reading as one line from where it began to where it ended (after StoryGraph): a finished book has both ends and
- * the days between; a book being read has an open end at the pages reached, and the line is filled that far.
- * Anything less is one plain sentence, written as the rest of the site writes it ("已读，日期未记录").
- */
-function Journey({ item, timeZone }: { item: Book; timeZone: string }) {
-  const range = item.readingDate;
-  const start = range ? rangeLabel({ ...range, end: null }, timeZone) : null;
-  const end = range?.end ? rangeLabel({ start: range.end, end: null, precision: range.precision }, timeZone) : null;
-  if (item.status === "reading") {
-    const pages = item.pagesRead !== null && item.totalPages !== null ? `${item.pagesRead} / ${item.totalPages} 页` : null;
-    const width = progressWidth(item.progressPercent);
-    return (
-      <div className="journey journey--open">
-        <div><small>开始读</small><b>{start ?? "日期未记录"}</b></div>
-        <div className="journey__track" style={{ "--progress": width ?? "0%" } as React.CSSProperties}>{width ? <em>{item.progressPercent}%</em> : null}</div>
-        <div className="journey__end"><small>读到</small><b>{pages ?? (width ? `${item.progressPercent}%` : "进度未记录")}</b></div>
-      </div>
-    );
-  }
-  const days = range?.end && start && end && end !== start ? daysBetween(range.start, range.end, range.precision, timeZone) : null;
-  if (item.status === "read" && start && end && days) {
-    return (
-      <div className="journey">
-        <div><small>开始读</small><b>{start}</b></div>
-        <div className="journey__track"><em>{days} 天</em></div>
-        <div className="journey__end"><small>读完</small><b>{end}</b></div>
-      </div>
-    );
-  }
-  return <div className="journey journey--one"><b>{workSentence(item, rangeLabel(range, timeZone))}</b></div>;
-}
-
 const outside = (url: string) => { try { return new URL(url).hostname.endsWith("douban.com") ? "豆瓣条目" : "外部条目"; } catch { return "外部条目"; } };
 
+function BookJourney({ data }: { data: BookJourneyData }) {
+  if (data.mode === "reading") {
+    return (
+      <section className="card game-card book-journey book-journey--reading" aria-label="阅读进度">
+        <div className="book-journey__end">
+          <small>开始读</small>
+          <strong className="book-journey__val">{data.startLabel}</strong>
+        </div>
+        <div className="book-journey__track" style={{ "--progress": data.progressWidth } as React.CSSProperties}>
+          {data.percent !== null ? <span className="book-journey__pct">已读 {data.percent}%</span> : null}
+        </div>
+        <div className="book-journey__end book-journey__end--right">
+          <small>读到</small>
+          <strong className="book-journey__val">{data.endLabel}</strong>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section className="card game-card game-card--dates film-dates" aria-label="阅读历程">
+      {data.oneYear ? <p className="game-dates__one-year" aria-hidden="true">{data.oneYear} 年</p> : null}
+      <ol
+        className={`game-dates${data.oneYear ? " game-dates--one-year" : ""}`}
+        aria-label={data.oneYear ? `${data.oneYear} 年的阅读日期` : "阅读日期"}
+        style={{ "--steps": data.steps.length } as React.CSSProperties}
+      >
+        {data.steps.map(step => (
+          <li key={step.key} className="game-dates__own">
+            <b>{step.label}</b>
+            <span className="game-dates__when">
+              {data.oneYear ? null : <strong className="game-dates__year">{step.date.year}<span className="visually-hidden"> 年</span></strong>}
+              <span className="game-dates__days">
+                {step.date.days.map((piece, index) => <span key={index}>{index ? " " : null}<span className="game-dates__piece">{piece}</span></span>)}
+              </span>
+            </span>
+            {step.gap ? <em>{step.gap}</em> : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /**
- * A book (the owner's pick 乙 of 2026-11-19, "书架与阅读历程", after Goodreads and StoryGraph): no band; the book
- * stands in a left column with what is known about it, and beside it the title, the reading as one line, the
- * excerpts as slips (they are most of a book's record) and whatever else the owner wrote. No book carries the owner's
- * own rating yet, so it is one quiet row that says so rather than a headline.
+ * A book (方案 1 · 纸面书房头图 + 通栏阅读历程 + 读后感/摘录 Tab, 2026-12-10):
+ * serene paper-tinted studio header housing the tactile spine-grooved cover and 4-layer zero-duplication facts,
+ * overlapping cleanly into a full-width reading journey / progress card, followed by a centered 780px editorial
+ * column switching cleanly between the owner's review and literary excerpt slips.
  */
 export function BookPage({ type, label, item, document, timeZone, neighbours }: { type: string; label: string; item: Book; document: ContentDocument | null; timeZone: string; neighbours: ReactNode }) {
   const record = bookRecord(document);
+  const journey = bookJourneyData(item, timeZone);
+  const authors = item.authors.length ? item.authors.join("、") : null;
+  const stars = movieStarCount(item.personalRating);
+  const personalScore = stars !== null
+    ? (item.personalRating?.value !== null && item.personalRating?.value !== undefined && Number.isFinite(item.personalRating.value) ? item.personalRating.value.toFixed(1) : `${stars}.0`)
+    : null;
+  const hasRest = Boolean(record.rest && (record.rest.blocks.length > 0 || record.rest.completeness === "partial"));
+  const hasExcerpts = Boolean(record.excerpts && record.excerpts.blocks.length > 0);
+  const reviewDoc = bookReviewDocument(record.rest, hasRest && hasExcerpts);
+  const reviewNode = hasRest ? <WorkRecord item={item} document={reviewDoc} bare /> : null;
+  const excerptsNode = hasExcerpts ? <RichDocumentBody document={record.excerpts!} imagePreviewWidth={800} topHeading={3} /> : null;
+  const emptyNode = <WorkRecord item={item} document={record.rest} bare />;
+
   return (
-    <div className="wrap">
-      <nav className="crumbs" aria-label="面包屑">
-        <Link href={libraryHref(type, null, null)}>{label}</Link><span aria-hidden="true">›</span><span aria-current="page">{item.title}</span>
-      </nav>
-      <div className="work-book">
-        <aside className="work-book__side">
-          <div className="work-book__cover work__cover"><Cover image={item.cover} title={item.title} previewWidth={800} /></div>
-          <dl className="work-book__facts">
-            <div><dt className="visually-hidden">状态</dt><dd><span className={`work-book__state work-book__state--${item.status}`}>{statusLabel(item)}</span></dd></div>
-            {item.totalPages !== null && item.status !== "reading" ? <div className="work-book__row"><dt>页数</dt><dd>{item.totalPages} 页</dd></div> : null}
-            {item.doubanRating !== null ? <div className="work-book__row"><dt>豆瓣评分</dt><dd>{item.doubanRating.toFixed(1)}</dd></div> : null}
-            <div className="work-book__row"><dt>我的评分</dt><RatingValue rating={item.personalRating} /></div>
-            {item.externalUrl ? <div className="work-book__row"><dt>{outside(item.externalUrl)}</dt><dd><a className="rt-link" href={item.externalUrl} target="_blank" rel="noopener noreferrer">打开 ↗</a></dd></div> : null}
-          </dl>
-        </aside>
-        <div className="work-book__main">
-          <h1 className="work-book__title">{item.title}</h1>
-          {item.authors.length ? <p className="work-book__by">{item.authors.join("、")} 著</p> : null}
-          {item.tags.length ? <p className="reading__tags">{item.tags.map(tag => <span key={tag} className="tag">{tag}</span>)}</p> : null}
-          <Journey item={item} timeZone={timeZone} />
-          {record.excerpts ? (
-            <section className="work-excerpts" aria-label="摘录">
-              <h2 className="work-excerpts__title">摘录{record.excerptCount ? <small>{record.excerptCount} 条</small> : null}</h2>
-              <ExcerptFold count={record.excerptCount} held={excerptsHeld(record.excerptCount)}><RichDocumentBody document={record.excerpts} imagePreviewWidth={800} topHeading={3} /></ExcerptFold>
-            </section>
-          ) : null}
-          <WorkRecord item={item} document={record.rest} />
-          {neighbours}
+    <>
+      <div className="book-band">
+        <div className="wrap book-band__in">
+          <nav className="game-band__nav" aria-label="返回">
+            <Link className="game-band__back book-band__back" href={libraryHref(type, null, null)}>
+              <svg className="game-band__back-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12.5 8H4M7.5 4.5L4 8l3.5 3.5" /></svg>
+              <span>返回{label}</span>
+            </Link>
+          </nav>
+          <div className="book-hero">
+            <div className="book-poster work__cover">
+              <Cover image={item.cover} title={item.title} previewWidth={800} eager />
+            </div>
+            <div className="book-hero__info">
+              <div className="book-hero__eyebrow">
+                <span className="book-hero__kind">书籍</span>
+                {item.tags.length ? <><span className="book-hero__dot" aria-hidden="true">·</span><span>{item.tags.join(" / ")}</span></> : null}
+              </div>
+              <h1 className="book-hero__title">{item.title}</h1>
+              {authors ? <p className="book-hero__author">{authors} 著</p> : null}
+              <div className="book-hero__scores">
+                <span className={`book-hero__state book-hero__state--${item.status}`}><i aria-hidden="true" />{statusLabel(item)}</span>
+                {stars !== null ? (
+                  <span className="book-hero__mine">
+                    <MovieStars count={stars} size="lg" />
+                    <b>{personalScore}</b>
+                  </span>
+                ) : item.personalRating ? (
+                  <span className="book-hero__mine"><b>{ratingLabel(item.personalRating)}</b></span>
+                ) : null}
+                {item.doubanRating !== null ? (
+                  <span className="book-hero__pub">
+                    <small>豆瓣评分</small>
+                    <b>{item.doubanRating.toFixed(1)}</b>
+                  </span>
+                ) : null}
+                {item.totalPages !== null && item.status !== "reading" ? <span className="book-hero__meta">{item.totalPages} 页</span> : null}
+                {item.externalUrl ? <a className="book-hero__ext" href={item.externalUrl} target="_blank" rel="noopener noreferrer">{outside(item.externalUrl)} ↗</a> : null}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+      <div className="wrap">
+        <div className={`book-detail-page${journey ? "" : " book-detail-page--plain"}`}>
+          {journey ? <BookJourney data={journey} /> : null}
+          <div className="book-page__body">
+            <BookPanel review={reviewNode} excerpts={excerptsNode} excerptCount={record.excerptCount} empty={emptyNode} />
+            {neighbours}
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
