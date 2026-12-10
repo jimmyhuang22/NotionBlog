@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { rangeLabel } from "../lib/format.ts";
 import { itemDate, type LibraryItem } from "../lib/library.ts";
-import { Cover } from "./library-grid";
+import { Cover, WorkLink } from "./library-grid";
 import { NeighbourKeys } from "./neighbour-keys";
 
 /**
@@ -14,26 +14,26 @@ export function WorkEdges({ newer, older, measure, timeZone, listHref, listLabel
   listHref: string; listLabel: string; showFootNav?: boolean; poster?: boolean;
 }) {
   const edge = (entry: LibraryItem, side: "prev" | "next") => (
-    <Link prefetch={false} className={`work__edge work__edge--${side}`} href={entry.href}>
+    <WorkLink className={`work__edge work__edge--${side}`} href={entry.href} cover={entry.cover} kind={entry.kind}>
       <span className="work__edge-arrow" aria-hidden="true">{side === "prev" ? "‹" : "›"}</span>
       <span className="work__edge-body">
-        <span className="work__edge-cover" aria-hidden="true"><Cover image={entry.cover} title={entry.title} previewWidth={400} /></span>
+        <span className="work__edge-cover" aria-hidden="true"><Cover image={entry.cover} title={entry.title} previewWidth={400} priority="low" /></span>
         <span className="work__edge-text">
           <small>{side === "prev" ? <><kbd>←</kbd> 上一{measure}</> : <>下一{measure} <kbd>→</kbd></>}</small>
           <b>{entry.title}</b>
           <small>{rangeLabel(itemDate(entry), timeZone) ?? "日期未记录"}</small>
         </span>
       </span>
-    </Link>
+    </WorkLink>
   );
   return (
     <>
       <nav className={`work__edges${poster ? " work__edges--poster" : ""}`} aria-label={`上一${measure}和下一${measure}`}>{newer ? edge(newer, "prev") : null}{older ? edge(older, "next") : null}</nav>
       {showFootNav ? (
         <nav className="work__foot-nav" aria-label={`底部上一${measure}和下一${measure}`}>
-          {newer ? <Link prefetch={false} className="work__foot-prev" href={newer.href}>← 上一{measure}：{newer.title}</Link> : <span />}
+          {newer ? <WorkLink className="work__foot-prev" href={newer.href} cover={newer.cover} kind={newer.kind}>← 上一{measure}：{newer.title}</WorkLink> : <span />}
           <Link prefetch={false} className="work__foot-list" href={listHref}>返回{listLabel}列表</Link>
-          {older ? <Link prefetch={false} className="work__foot-next" href={older.href}>下一{measure}：{older.title} →</Link> : <span />}
+          {older ? <WorkLink className="work__foot-next" href={older.href} cover={older.cover} kind={older.kind}>下一{measure}：{older.title} →</WorkLink> : <span />}
         </nav>
       ) : null}
       <NeighbourKeys />

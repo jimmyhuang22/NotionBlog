@@ -83,12 +83,15 @@ function copyOf(part: HTMLElement): { copy: HTMLElement; pinned: [HTMLElement, D
     stand.style.cssText = `width:${box?.width ?? 0}px;height:${box?.height ?? 0}px;background:var(--soft);border-radius:var(--radius-md)`;
     element.replaceWith(stand);
   });
-  const originals = [...part.querySelectorAll<HTMLElement>(".reading__side, .reading__toc")];
-  const copies = [...copy.querySelectorAll<HTMLElement>(".reading__side, .reading__toc")];
+  const stickySelector = ".reading__side, .reading__toc, .game-year__mark, .work-game__side";
+  const originals = [...part.querySelectorAll<HTMLElement>(stickySelector)];
+  const copies = [...copy.querySelectorAll<HTMLElement>(stickySelector)];
   const pinned: [HTMLElement, DOMRect][] = [];
   originals.forEach((original, index) => {
     if (getComputedStyle(original).position === "sticky" && copies[index]) pinned.push([copies[index], original.getBoundingClientRect()]);
   });
+  // Fixed floating controls stay out of transition snapshots so they never ghost during cross-fades.
+  copy.querySelectorAll(".game-dock, .movie-dock, .work__edges").forEach(element => element.remove());
   return { copy, pinned };
 }
 

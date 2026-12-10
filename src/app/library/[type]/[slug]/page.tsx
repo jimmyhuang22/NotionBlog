@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { preload } from "react-dom";
 import { gameDetailArtwork, gameDetailDesktopMedia, imagePreviewSrc } from "@/lib/content/image-preview";
 import { cache, Suspense } from "react";
@@ -6,7 +5,7 @@ import type { Metadata } from "next";
 import { contentMetadata } from "@/lib/seo/metadata";
 import { notFound } from "next/navigation";
 import type { LibraryKind, Page } from "../../../../../contracts/content.ts";
-import { Cover } from "@/components/library-grid";
+import { Cover, WorkLink } from "@/components/library-grid";
 import { contentRepository } from "@/lib/content";
 import { dateParts, rangeLabel } from "@/lib/format";
 import { libraryHref, librarySections, itemDate, type LibraryItem } from "@/lib/library";
@@ -85,10 +84,10 @@ async function Neighbours({ item, timeZone, listHref, listLabel }: { item: Libra
     // (2026-11-19); the date under the title says which way each goes.
     const measure = item.kind === "movie" ? "部" : item.kind === "book" ? "本" : "款";
     const card = (entry: LibraryItem, label: string, className: string) => (
-      <Link prefetch={false} className={className} href={entry.href}>
+      <WorkLink className={className} href={entry.href} cover={entry.cover} kind={entry.kind}>
         <span>{label}</span><span>{entry.title}</span><small className="study-link-context">{rangeLabel(itemDate(entry), timeZone) ?? "日期未记录"}</small>
-        <span className="work__neighbour-poster" aria-hidden="true"><Cover image={entry.cover} title={entry.title} previewWidth={400} /></span>
-      </Link>
+        <span className="work__neighbour-poster" aria-hidden="true"><Cover image={entry.cover} title={entry.title} previewWidth={400} priority="low" /></span>
+      </WorkLink>
     );
     const nav = (
       <nav className={`pager work__neighbours work__neighbours--posters${item.kind === "game" ? " work__neighbours--wide" : ""}`} aria-label={`上一${measure}和下一${measure}`}>
@@ -128,10 +127,10 @@ export default async function LibraryDetailPage(props: Props) {
   if (item.cover && item.kind === "game") {
     const artwork = gameDetailArtwork(item.cover);
     if (artwork.desktop) {
-      preload(artwork.desktop, { as: "image", media: gameDetailDesktopMedia });
-      preload(artwork.standard, { as: "image", media: `not all and ${gameDetailDesktopMedia}` });
-    } else preload(artwork.standard, { as: "image" });
-  } else if (item.cover) preload(imagePreviewSrc(item.cover, 800), { as: "image" });
+      preload(artwork.desktop, { as: "image", fetchPriority: "high", media: gameDetailDesktopMedia });
+      preload(artwork.standard, { as: "image", fetchPriority: "high", media: `not all and ${gameDetailDesktopMedia}` });
+    } else preload(artwork.standard, { as: "image", fetchPriority: "high" });
+  } else if (item.cover) preload(imagePreviewSrc(item.cover, 800), { as: "image", fetchPriority: "high" });
   const neighbours = (
     <Suspense fallback={<div className="work__neighbours-pending" aria-hidden="true" />}>
       <Neighbours item={item} timeZone={timeZone} listHref={libraryHref(type, null, null)} listLabel={section.label} />
