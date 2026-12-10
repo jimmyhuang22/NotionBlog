@@ -19,6 +19,7 @@ export function BookPanel({ review, excerpts, excerptCount, empty }: {
   const hasReview = review !== null && review !== undefined && review !== false;
   const hasExcerpts = excerpts !== null && excerpts !== undefined && excerpts !== false;
   const [view, setView] = useState<View>(hasReview ? "review" : "excerpts");
+  const [switched, setSwitched] = useState(false);
   const base = useId();
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export function BookPanel({ review, excerpts, excerptCount, empty }: {
   };
 
   const show = (next: View) => {
+    if (next !== view) setSwitched(true);
     setView(next);
     const hash = next === "excerpts" ? "#excerpts" : "";
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${hash}`);
@@ -58,7 +60,7 @@ export function BookPanel({ review, excerpts, excerptCount, empty }: {
   };
 
   return (
-    <section className="book-panel" aria-labelledby={both ? undefined : ids.title} aria-label={both ? "读后感与摘录" : undefined}>
+    <section className="book-panel" data-switched={switched ? "" : undefined} aria-labelledby={both ? undefined : ids.title} aria-label={both ? "读后感与摘录" : undefined}>
       {both ? (
         <div className="book-panel__tabs" role="tablist" aria-label="读后感与摘录" onKeyDown={onKey}>
           <button

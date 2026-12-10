@@ -344,7 +344,7 @@
 .book-page__body .work__neighbours, .book-page__body .work__neighbours-pending { margin-top: 40px; }
 
 .book-panel__tabs { display: flex; gap: 28px; margin: 0 0 24px; border-bottom: 1px solid var(--rule); }
-.book-panel__tabs button { display: inline-flex; align-items: baseline; gap: 6px; margin: 0 0 -1px; padding: 0 0 12px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-family: var(--font-hand); font-size: var(--text-xl); line-height: 1.3; color: var(--muted); cursor: pointer; }
+.book-panel__tabs button { display: inline-flex; align-items: baseline; gap: 6px; margin: 0 0 -1px; padding: 0 0 12px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-family: var(--font-hand); font-size: var(--text-xl); line-height: 1.3; color: var(--muted); cursor: pointer; transition: color 0.16s ease, border-color 0.16s ease; }
 .book-panel__tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); cursor: default; }
 .book-panel__tabs button:is(:hover, :focus-visible) { color: var(--ink); }
 .book-panel__count { font-family: var(--font-sans); font-size: var(--text-xs); font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -634,11 +634,13 @@
 @media (max-width: 760px) {
   body:has(.movie-dock[data-up]) .to-top { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 72px); }
 }
-.movie-page:has(:is(.movie-tools, .movie-dock) .link-pending[data-pending]) .movie-line { opacity: 0.45; }
-@media (prefers-reduced-motion: no-preference) { .movie-page .movie-line { transition: opacity 0.18s; } }
+.movie-page:has(:is(.movie-tools, .movie-dock) .link-pending[data-pending]) :is(.movie-line, .book-desk-wrap) { opacity: 0.45; }
+@media (prefers-reduced-motion: no-preference) { .movie-page :is(.movie-line, .book-desk-wrap) { transition: opacity 0.18s; } }
 /* Filter arrivals are played via FLIP in game-wall-motion.ts, so generic arriving rows stay out of the way. */
 .movie-line .is-arriving { animation: none; }
 .movie-line { margin-top: 34px; }
+/* Defer layout and paint for strictly below-the-fold year grids on long walls without affecting sticky year marks. */
+.game-year:nth-of-type(n + 3) :is(.movie-grid, .book-grid, .library__wall) { content-visibility: auto; contain-intrinsic-size: auto none auto 520px; }
 
 .movie-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px 16px; }
 .movie-grid--run { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 26px 18px; }
@@ -671,8 +673,11 @@
   }
   .movie-card:is(:hover, :focus-visible) .movie-poster[data-top250]::before { background-position: 0% 0; opacity: 1; }
 }
-/* Override generic .library__item hover rotate on .cover so .movie-poster owns the lift cleanly. */
-.movie-card:hover .cover, .movie-feature:hover .cover { box-shadow: none; transform: none; }
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .movie-card:active .movie-poster, .movie-feature:active .movie-poster { transform: scale(0.98); }
+}
+/* Override generic .library__item hover/active transforms on .cover so .movie-poster owns the motion cleanly. */
+.movie-card:is(:hover, :active) .cover, .movie-feature:is(:hover, :active) .cover { box-shadow: none; transform: none; }
 
 .movie-badge { position: absolute; z-index: 3; left: 7px; top: 7px; padding: 2px 8px; border-radius: 999px; font-size: var(--text-xs); font-weight: 600; line-height: 1.4;
   color: rgba(255, 255, 255, 0.94); background: rgba(14, 16, 22, 0.58); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); pointer-events: none; }
@@ -750,11 +755,18 @@
 .book-cover .cover { aspect-ratio: 10 / 14; object-fit: cover; }
 @media (prefers-reduced-motion: no-preference) {
   .book-cover { transition: transform 0.24s var(--ease), box-shadow 0.24s var(--ease); }
+  .book-card__title { transition: color 0.16s ease; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .book-card:is(:hover, :focus-visible) .book-cover { transform: translateY(-6px) rotate(-0.8deg);
     box-shadow: 4px 3px 0 -1px color-mix(in srgb, var(--card) 92%, var(--ink) 8%), 5px 3px 0 color-mix(in srgb, var(--ink) 18%, transparent), 0 20px 32px -14px rgba(20, 16, 10, 0.58); }
+  .book-card:active .book-cover { transform: translateY(-2px) rotate(-0.3deg) scale(0.985); }
 }
-/* Override generic .library__item hover lift on .cover so .book-cover / .book-desk own the motion cleanly. */
-.book-card:hover .cover, .book-desk:hover .cover { box-shadow: none; transform: none; }
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .book-card:active .book-cover { transform: scale(0.98); }
+}
+/* Override generic .library__item hover/active transforms on .cover so .book-cover / .book-desk own the motion cleanly. */
+.book-card:is(:hover, :active) .cover, .book-desk:is(:hover, :active) .cover { box-shadow: none; transform: none; }
 
 .book-cover__hover { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 26px 10px 8px;
   background: linear-gradient(to top, rgba(12, 14, 18, 0.86), rgba(12, 14, 18, 0.36) 60%, transparent);
@@ -785,6 +797,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .book-desk { transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease); }
   .book-desk:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+  .book-desk:active { transform: scale(0.99); }
 }
 .book-cover--desk { width: 96px; flex: none; }
 .book-desk__body { display: flex; flex-direction: column; min-width: 0; padding: 2px 0; }
