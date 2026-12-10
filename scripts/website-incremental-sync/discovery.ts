@@ -15,6 +15,7 @@ export interface DirectoryNotionClient {
 }
 export interface DirectorySource {
   scopeDigest: string;
+  alignSinceToMinute?: true;
   validate(sourceKey: string, signal: AbortSignal): Promise<void>;
   read(sourceKey: string, scan: DiscoveryScan, signal: AbortSignal): Promise<{ members: DirectoryMember[]; nextCursor: string | null; unavailablePageKeys?: string[] }>;
 }
@@ -85,6 +86,7 @@ export function createNotionDirectorySource(client: DirectoryNotionClient, confi
   };
   return {
     scopeDigest: expectedDigest,
+    alignSinceToMinute: true,
     validate,
     async read(sourceKey, scan, signal) {
       await validate(sourceKey, signal); const s = source(sourceKey);
@@ -209,12 +211,25 @@ export async function runDirectoryDiscovery(options: DirectoryDiscoveryOptions, 
     guard(signal);
     if (source.scopeDigest !== options.queue.scopeDigest) fail("DISCOVERY_SCOPE_CHANGED");
     let state = options.queue.discoveryState(options.sourceKey);
-    if (!state.scan) {
+    const scan = state.scan;
+    if (source.alignSinceToMinute && scan?.mode === "changes" && scan.since! % 60_000 !== 0) {
+      // Notion can include the minute containing the lower bound. Its cursor is
+      // tied to the original filter, so a legacy window must restart at page one.
+      stage = "validate";
+      await bounded(s => source.validate(options.sourceKey, s), signal);
+      const previousOverlap = state.watermark! - scan.since!;
+      const restarted = options.queue.restartDiscovery(options.sourceKey, state.revision);
+      state = options.queue.beginDiscovery(options.sourceKey, restarted.revision, {
+        mode: "changes", startedAt: scan.startedAt, overlapMs: previousOverlap, alignSinceToMinute: true,
+      });
+    } else if (!state.scan) {
       stage = "validate";
       await bounded(s => source.validate(options.sourceKey, s), signal);
       const now = (options.now ?? Date.now)();
       const mode = options.mode === "membership" || state.lastReconciledAt === null || now - state.lastReconciledAt >= interval ? "membership" : "changes";
-      state = options.queue.beginDiscovery(options.sourceKey, state.revision, { mode, startedAt: now, overlapMs: overlap });
+      state = options.queue.beginDiscovery(options.sourceKey, state.revision, {
+        mode, startedAt: now, overlapMs: overlap, alignSinceToMinute: source.alignSinceToMinute,
+      });
     }
     for (let step = 0; step < maxSteps && state.scan; step++) {
       diagnosticScan = state.scan; stage = state.scan.phase;

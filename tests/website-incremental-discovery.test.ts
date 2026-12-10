@@ -5,7 +5,7 @@ import { mkdtemp, realpath, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sqlite from "node:sqlite";
-import { createDemo, demoId } from "../scripts/notion-sync/demo.ts";
+import { createDemo, demoId, demoText } from "../scripts/notion-sync/demo.ts";
 import { parseWebsiteNotionConfig } from "../src/server/notion/website-config.ts";
 import { configDigest } from "../src/server/database/website-validation.ts";
 import { openIncrementalQueue, IncrementalQueueError, type DirectoryMember } from "../scripts/website-incremental-sync/queue.ts";
@@ -167,6 +167,68 @@ test("SDK adapter uses fixed inclusive timestamps and omits the membership cutof
   s.pages[0].last_edited_time = new Date(7000).toISOString();
   assert.equal((await source.read("status", { ...scan, mode: "membership", since: null }, new AbortController().signal)).members[0].lastEditedAt, 7000);
   assert.equal(s.queryInputs[1].filter, undefined);
+});
+
+test("Notion scans align the lower bound and replay a legacy cursor from the first page", async t => {
+  for (const resumeLegacy of [false, true]) {
+    const f = fixture();
+    f.config.sources[0].kind = "movie";
+    const s = await setup(t, configDigest(f.config));
+    const minute = Date.parse("2026-12-10T00:58:00.000Z");
+    const watermark = minute + 320_110;
+    const cutoff = minute + 2_100_016;
+    const source = f.source();
+    const scan = (now: number, maxSteps?: number) => runDirectoryDiscovery({
+      queue: s.q, sourceKey: "status", now: () => now, maxSteps,
+    }, source);
+    f.pages[0].last_edited_time = new Date(minute).toISOString();
+    f.pages[1].last_edited_time = new Date(cutoff - 60_016).toISOString();
+    assert.equal((await scan(watermark)).outcome, "completed");
+    drain(s.q);
+
+    if (resumeLegacy) {
+      const legacy = s.q.beginDiscovery("status", s.q.discoveryState("status").revision, {
+        mode: "changes", startedAt: cutoff, overlapMs: 300_000,
+      });
+      assert.equal(legacy.scan?.since, minute + 20_110);
+      s.q.commitDirectoryPage("status", legacy.revision, [], "legacy-cursor");
+      await s.reopen();
+    }
+
+    f.pages[1].properties.Name = { id: "title", type: "title", title: [demoText("Changed in overlap")] };
+    f.client.queryDataSource = async input => {
+      f.queryInputs.push(input);
+      if (input.start_cursor === undefined) return f.response([f.pages[0]], "aligned-cursor");
+      assert.equal(input.start_cursor, "aligned-cursor");
+      return f.response([f.pages[1]]);
+    };
+    const before = s.q.discoveryState("status");
+    const result = await scan(resumeLegacy ? cutoff + 120_000 : cutoff, 1);
+    assert.deepEqual(result, { outcome: "partial", pages: 1, hints: 0, errorCode: null });
+    const current = s.q.discoveryState("status");
+    assert.equal(current.scan?.since, minute);
+    assert.equal(current.scan?.startedAt, cutoff);
+    assert.equal(current.scan?.cursor, "aligned-cursor");
+    assert.notEqual(current.scan?.id, before.scan?.id);
+    assert.equal(current.watermark, watermark);
+    assert.equal(f.queryInputs.at(-1)!.start_cursor, undefined);
+
+    await s.reopen();
+    assert.deepEqual(await scan(cutoff + 180_000), { outcome: "completed", pages: 1, hints: 1, errorCode: null });
+    const [first, second] = f.queryInputs.slice(-2);
+    assert.equal(second.start_cursor, "aligned-cursor");
+    assert.deepEqual(first.filter, second.filter);
+    assert.deepEqual(first.filter, { and: [
+      { timestamp: "last_edited_time", last_edited_time: { on_or_after: new Date(minute).toISOString() } },
+      { timestamp: "last_edited_time", last_edited_time: { on_or_before: new Date(cutoff).toISOString() } },
+    ] });
+    const [ticket] = s.q.claim();
+    assert.equal(ticket.pageKey, f.pages[1].id);
+    s.q.completeUnchanged(ticket);
+    assert.equal(s.q.discoveryState("status").watermark, cutoff);
+    f.client.queryDataSource = async () => f.response([f.pages[1]]);
+    assert.equal((await scan(cutoff + 240_000)).hints, 0);
+  }
 });
 
 test("query truncation, partial rows, foreign parents and wrong time window never persist a page", async t => {
