@@ -135,6 +135,11 @@
   }
   /* Specificity 0,3,0: it overrides any CSS animation on an entry's direct children (cards, covers) in the first screen; add theirs in script or above this weight. */
   .timeline--home [style*="--i"] .entry > * { animation: arrive 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--i) * 150ms + 90ms); }
+  /* Detail tab panels (after a switch) and expanded multi-rewatch log settle gently without flashing on first paint. */
+  :is(.book-panel, .game-panel)[data-switched] > [role="tabpanel"]:not([hidden]),
+  .film-dates__panel { animation: panel-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(5px); } }
+
   @keyframes ink-run { from { transform: scaleY(0); } }
   @keyframes ink-settle { to { opacity: 0; } }
   @keyframes ring-in { from { transform: scale(0.55); } }

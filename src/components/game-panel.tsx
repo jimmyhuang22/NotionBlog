@@ -21,6 +21,7 @@ export function GamePanel({ notes, sets, anchors, spanInStrip }: { notes: ReactN
   const hasNotes = notes !== null && notes !== undefined && notes !== false;
   const [view, setView] = useState<View>(hasNotes ? "notes" : "trophies");
   const [chosen, setChosen] = useState(0);
+  const [switched, setSwitched] = useState(false);
   const base = useId();
   const card = useRef<HTMLElement>(null);
   const fullAnchors = full.map(entry => entry.anchor).join(" ");
@@ -47,6 +48,7 @@ export function GamePanel({ notes, sets, anchors, spanInStrip }: { notes: ReactN
 
   // The address follows the choice without adding a step to the history.
   const show = (next: View, set = chosen) => {
+    if (next !== view || set !== chosen) setSwitched(true);
     setView(next);
     setChosen(set);
     const hash = next === "trophies" ? `#${full.length > 1 ? full[set]!.anchor : "trophies"}` : "";
@@ -61,7 +63,7 @@ export function GamePanel({ notes, sets, anchors, spanInStrip }: { notes: ReactN
   };
 
   return (
-    <section ref={card} className="card game-card game-panel" aria-labelledby={both ? undefined : ids.title} aria-label={both ? "游玩感受与奖杯" : undefined}>
+    <section ref={card} className="card game-card game-panel" data-switched={switched ? "" : undefined} aria-labelledby={both ? undefined : ids.title} aria-label={both ? "游玩感受与奖杯" : undefined}>
       <div className="game-panel__head">
         {both ? (
           <div className="game-panel__tabs" role="tablist" aria-label="游玩感受与奖杯" onKeyDown={onKey}>

@@ -20,11 +20,12 @@ import { useImageFailure } from "./use-image-failure";
 import { useFadeIn } from "./use-fade-in";
 import { ARRIVING_ROWS, arrivalStyle, useFilterArrival } from "./use-filter-arrival";
 
-type CoverProps = { image: ImageAsset | null; title: string; previewWidth?: 400 | 800; eager?: boolean };
+export type CoverPriority = "high" | "eager" | "lazy" | "low";
+type CoverProps = { image: ImageAsset | null; title: string; previewWidth?: 400 | 800; eager?: boolean; priority?: CoverPriority };
 export function Cover(props: CoverProps) {
   return <CoverPicture key={props.image?.src ?? "missing"} {...props} />;
 }
-function CoverPicture({ image, title, previewWidth, eager = false }: CoverProps) {
+function CoverPicture({ image, title, previewWidth, eager = false, priority }: CoverProps) {
   const [waiting, setWaiting] = useState(false);
   const fade = useFadeIn();
   const preview = image ? (previewWidth === undefined ? image.src : imagePreviewSrc(image, previewWidth)) : "";
@@ -33,11 +34,14 @@ function CoverPicture({ image, title, previewWidth, eager = false }: CoverProps)
   if (!image || failed) return <div className="cover cover--empty" aria-hidden="true"><span>{title}</span></div>;
   // Detail covers keep the smaller preview underneath while the larger one arrives.
   const under = previewWidth === 800 && !original ? imagePreviewSrc(image, 400) : null;
+  const mode: CoverPriority = priority ?? (eager ? "eager" : "lazy");
+  const loading = under || mode === "high" || mode === "eager" ? "eager" : "lazy";
+  const fetchPriority = mode === "high" ? "high" : mode === "low" ? "low" : undefined;
   return (
     <div className="cover-slot">
       {waiting && !under ? <div className="cover cover--empty cover--waiting" aria-hidden="true"><span>{title}</span></div> : null}
       {under && under !== preview ? <img className="cover" src={under} alt="" aria-hidden="true" decoding="async" /> : null}
-      <img ref={fade} className="cover" src={src} alt={image.alt || `${title} 的封面`} loading={under || eager ? "eager" : "lazy"} decoding="async" onLoad={() => { if (!retrying) setWaiting(false); }} onError={lost} />
+      <img ref={fade} className="cover" src={src} alt={image.alt || `${title} 的封面`} loading={loading} fetchPriority={fetchPriority} decoding="async" onLoad={() => { if (!retrying) setWaiting(false); }} onError={lost} />
     </div>
   );
 }
@@ -93,14 +97,15 @@ function warmCover(image: ImageAsset | null, kind: LibraryItem["kind"]) {
   new Image().src = imagePreviewSrc(image, 800);
 }
 
-function WorkLink({ href, className, cover, kind, style, children }: { href: string; className: string; cover: ImageAsset | null; kind: LibraryItem["kind"]; style?: CSSProperties; children: ReactNode }) {
+export function WorkLink({ href, className, cover, kind, style, children }: { href: string; className: string; cover: ImageAsset | null; kind: LibraryItem["kind"]; style?: CSSProperties; children: ReactNode }) {
   const [intent, setIntent] = useState(false);
   const resting = useRef<ReturnType<typeof setTimeout> | null>(null);
   const show = () => setIntent(true);
   const rest = () => { if (!intent) resting.current = setTimeout(show, 120); };
   const leave = () => { if (resting.current) clearTimeout(resting.current); resting.current = null; };
   useEffect(() => leave, []);
-  return <Link href={href} prefetch={intent ? null : false} className={className} style={style} onPointerEnter={rest} onPointerLeave={leave} onFocus={show} onTouchStart={show} onPointerDown={() => warmCover(cover, kind)}>{children}</Link>;
+  const warm = () => warmCover(cover, kind);
+  return <Link href={href} prefetch={intent ? null : false} className={className} style={style} onPointerEnter={rest} onPointerLeave={leave} onFocus={show} onTouchStart={show} onPointerDown={warm} onClick={warm}>{children}</Link>;
 }
 
 /**
@@ -298,19 +303,22 @@ function MovieWall({ groups, yearCounts, unit, status, year, timeZone, arriving,
     if (arriving && line.current) playWall(line.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const eagerIds = new Set(groups.flatMap(group => group.items).slice(0, 12).map(item => item.id));
+  const flatItems = groups.flatMap(group => group.items);
+  const highIds = new Set(flatItems.slice(0, 2).map(item => item.id));
+  const eagerIds = new Set(flatItems.slice(0, 12).map(item => item.id));
+  const coverPriority = (id: string): CoverPriority => highIds.has(id) ? "high" : eagerIds.has(id) ? "eager" : "lazy";
   const isWishlist = status === "wishlist";
   const isRunWall = isWishlist;
 
   const card = (item: Movie, groupKey: string) => {
     const badge = coverBadge(item);
-    const eager = eagerIds.has(item.id);
+    const priority = coverPriority(item.id);
     if (isWishlist) {
       const wish = movieWishlistMeta(item);
       return (
         <WorkLink key={item.id} href={item.href} cover={item.cover} kind="movie" className={`${itemClass(item)} movie-card`} style={itemStyle(item)}>
           <span className="movie-poster" data-top250={wish.isTop250 ? "" : undefined}>
-            <Cover image={item.cover} title={item.title} previewWidth={400} eager={eager} />
+            <Cover image={item.cover} title={item.title} previewWidth={400} priority={priority} />
             {badge ? <span className="movie-badge">{badge}</span> : null}
             {wish.isTop250 ? <span className="movie-top250">TOP 250</span> : null}
           </span>
@@ -328,7 +336,7 @@ function MovieWall({ groups, yearCounts, unit, status, year, timeZone, arriving,
     return (
       <WorkLink key={item.id} href={item.href} cover={item.cover} kind="movie" className={`${itemClass(item)} movie-card`} style={itemStyle(item)}>
         <span className="movie-poster">
-          <Cover image={item.cover} title={item.title} previewWidth={400} eager={eager} />
+          <Cover image={item.cover} title={item.title} previewWidth={400} priority={priority} />
           {badge ? <span className="movie-badge">{badge}</span> : null}
           {day ? <span className="movie-poster__date" aria-hidden="true">{workSentence(item, day)}</span> : null}
         </span>
@@ -346,11 +354,11 @@ function MovieWall({ groups, yearCounts, unit, status, year, timeZone, arriving,
     const stars = movieStarCount(item.rating);
     const publicScore = movieRatingFact(item);
     const day = withinYear(rangeLabel(itemDate(item), timeZone), headingYear(groupKey, year));
-    const eager = eagerIds.has(item.id);
+    const priority = coverPriority(item.id);
     return (
       <WorkLink key={item.id} href={item.href} cover={item.cover} kind="movie" className={`${itemClass(item)} movie-feature`} style={itemStyle(item)}>
         <span className="movie-poster movie-feature__poster">
-          <Cover image={item.cover} title={item.title} previewWidth={400} eager={eager} />
+          <Cover image={item.cover} title={item.title} previewWidth={400} priority={priority} />
           {badge ? <span className="movie-badge">{badge}</span> : null}
         </span>
         <span className="movie-feature__text">
@@ -424,12 +432,15 @@ function BookWall({ groups, yearCounts, unit, status, year, timeZone, arriving, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only play once when a newly filtered wall mounts
   }, []);
 
-  const eagerIds = new Set(groups.flatMap(group => group.items).slice(0, 12).map(item => item.id));
+  const flatItems = groups.flatMap(group => group.items);
+  const highIds = new Set(flatItems.slice(0, 2).map(item => item.id));
+  const eagerIds = new Set(flatItems.slice(0, 12).map(item => item.id));
+  const coverPriority = (id: string): CoverPriority => highIds.has(id) ? "high" : eagerIds.has(id) ? "eager" : "lazy";
   const isReading = status === "reading";
   const isWishlist = status === "wishlist";
 
   if (isReading) {
-    const books = groups.flatMap(group => group.items).filter((item): item is Book => item.kind === "book");
+    const books = flatItems.filter((item): item is Book => item.kind === "book");
     const active = books.filter(book => bookCardMeta(book).progressPercent !== null);
     const unlogged = books.filter(book => bookCardMeta(book).progressPercent === null);
     const ordered = [...active, ...unlogged];
@@ -440,15 +451,16 @@ function BookWall({ groups, yearCounts, unit, status, year, timeZone, arriving, 
           <small>{books.length} {unit}{active.length ? ` · ${active.length} ${unit}已记进度` : ""}</small>
         </div>
         <div className="book-desk-grid">
-          {ordered.map(book => {
+          {ordered.map((book, index) => {
             const meta = bookCardMeta(book);
             const started = book.readingDate?.start
               ? rangeLabel({ start: book.readingDate.start, end: null, precision: book.readingDate.precision }, timeZone)
               : null;
+            const priority: CoverPriority = index < 2 ? "high" : index < 12 ? "eager" : "lazy";
             return (
               <WorkLink key={book.id} href={book.href} cover={book.cover} kind="book" className={`${itemClass(book)} book-desk card`} style={itemStyle(book)}>
                 <span className="book-cover book-cover--desk">
-                  <Cover image={book.cover} title={book.title} previewWidth={400} eager={eagerIds.has(book.id)} />
+                  <Cover image={book.cover} title={book.title} previewWidth={400} priority={priority} />
                 </span>
                 <span className="book-desk__body">
                   {meta.primaryTag || meta.doubanScore || meta.personalLabel ? (
@@ -496,7 +508,7 @@ function BookWall({ groups, yearCounts, unit, status, year, timeZone, arriving, 
     return (
       <WorkLink key={book.id} href={book.href} cover={book.cover} kind="book" className={`${itemClass(book)} book-card`} style={itemStyle(book)}>
         <span className="book-cover">
-          <Cover image={book.cover} title={book.title} previewWidth={400} eager={eagerIds.has(book.id)} />
+          <Cover image={book.cover} title={book.title} previewWidth={400} priority={coverPriority(book.id)} />
           {hoverText ? <span className="book-cover__hover" aria-hidden="true">{hoverText}</span> : null}
         </span>
         <span className="book-card__title" title={book.title}>{book.title}</span>

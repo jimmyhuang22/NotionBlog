@@ -206,6 +206,16 @@
 /* Pictures and the portrait sit on the same solid ledge as the buttons. */
 [data-skin="island"] .avatar { box-shadow: 0 0 0 5px var(--card), 0 9px 0 var(--island-ledge); }
 [data-skin="island"] :is(.cover:not(.cover--empty), .album-card__cover:not(.album-card__cover--empty), .event__cover, .work-line__thumb, .bili-card__frame, .works-card__frame, .entry__photos img, .figure img) { box-shadow: 0 4px 0 var(--island-ledge); }
+/* Outer movie/book frames own their skin shadow so inner .cover never gets a clipped double ledge. */
+[data-skin="island"] :is(.movie-poster, .book-cover, .book-poster, .film-hero__poster, .work__edge-cover, .work__neighbour-poster) :is(.cover, .cover--empty) { box-shadow: none; }
+[data-skin="island"] .movie-poster { box-shadow: 0 5px 0 var(--island-ledge); }
+[data-skin="island"] .book-cover { box-shadow: 3px 2px 0 -1px var(--card), 4px 5px 0 var(--island-ledge); }
+[data-skin="island"] .book-poster { box-shadow: 4px 3px 0 -1px var(--card), 5px 6px 0 var(--island-ledge); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-skin="island"] .movie-card:is(:hover, :focus-visible) .movie-poster,
+  [data-skin="island"] .movie-feature:is(:hover, :focus-visible) .movie-poster { box-shadow: 0 8px 0 var(--island-ledge); }
+  [data-skin="island"] .book-card:is(:hover, :focus-visible) .book-cover { box-shadow: 4px 3px 0 -1px var(--card), 5px 8px 0 var(--island-ledge); }
+}
 [data-skin="island"] .prose__h--2 { text-decoration: underline 0.38em var(--marker); text-underline-offset: -0.22em; text-decoration-skip-ink: none; }
 [data-skin="island"] .site-footer__inner { border-top: 3px dotted var(--rule); }
 
@@ -333,6 +343,18 @@
 /* A tile without a cover keeps its spine line, in the skin's blue. */
 [data-skin="y2k"] .cover--empty, [data-skin="y2k"] .album-card__cover.album-card__cover--empty { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), inset 3px 0 0 color-mix(in srgb, var(--accent) 70%, transparent), 0 6px 14px -6px rgba(30, 110, 205, 0.4); }
 [data-skin="y2k"] .library__item:hover .cover--empty, [data-skin="y2k"] .album-card:hover .album-card__cover.album-card__cover--empty { box-shadow: var(--shadow-lift), inset 3px 0 0 var(--accent); }
+/* Outer movie/book frames own their glass rim & shadow; inner .cover stays clean. */
+[data-skin="y2k"] :is(.movie-poster, .book-cover, .book-poster, .film-hero__poster, .work__edge-cover, .work__neighbour-poster) :is(.cover, .cover--empty),
+[data-skin="y2k"] .library__item:hover :is(.movie-poster, .book-cover) :is(.cover, .cover--empty) { box-shadow: none; }
+[data-skin="y2k"] .movie-poster { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 10px 22px -10px rgba(30, 110, 205, 0.45); }
+[data-skin="y2k"] .book-cover { box-shadow: 3px 2px 0 -1px #fff, 4px 2px 0 rgba(160, 202, 240, 0.85), 0 10px 22px -10px rgba(30, 110, 205, 0.42); }
+[data-skin="y2k"] .book-poster { box-shadow: 4px 3px 0 -1px #fff, 5px 3px 0 rgba(160, 202, 240, 0.9), 0 18px 34px -14px rgba(30, 110, 205, 0.48); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-skin="y2k"] .movie-card:is(:hover, :focus-visible) .movie-poster,
+  [data-skin="y2k"] .movie-feature:is(:hover, :focus-visible) .movie-poster { box-shadow: 0 0 0 1px #fff, 0 18px 30px -12px rgba(30, 110, 205, 0.58); }
+  [data-skin="y2k"] .book-card:is(:hover, :focus-visible) .book-cover { box-shadow: 4px 3px 0 -1px #fff, 5px 3px 0 rgba(145, 192, 238, 0.92), 0 18px 30px -12px rgba(30, 110, 205, 0.55); }
+}
+[data-skin="y2k"] .book-band { background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.16)); }
 /* The reading sheet is a window: a title bar with three lights above the text. */
 [data-skin="y2k"] .reading__article { padding-top: calc(36px + clamp(20px, 3.4vw, 40px)); background-image: var(--y2k-lights); background-repeat: no-repeat; }
 [data-skin="y2k"] :is(.film-page__body > .reading__article, .book-page__body .reading__article) { padding-top: 0; background-image: none; }
@@ -404,6 +426,8 @@
 :root:not([data-skin]) :is(.cover--empty, .album-card__cover.album-card__cover--empty) { box-shadow: var(--edge), inset 3px 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
 :root:not([data-skin]) :is(.library__item:hover .cover, .album-card:hover .album-card__cover, a.works-card:hover .works-card__frame) { box-shadow: var(--shadow-lift); }
 :root:not([data-skin]) :is(.library__item:hover .cover--empty, .album-card:hover .album-card__cover.album-card__cover--empty) { box-shadow: var(--shadow-lift), inset 3px 0 0 var(--accent); }
+:root:not([data-skin]) :is(.movie-poster, .book-cover, .book-poster, .film-hero__poster, .work__edge-cover, .work__neighbour-poster) :is(.cover, .cover--empty),
+:root:not([data-skin]) .library__item:hover :is(.movie-poster, .book-cover) :is(.cover, .cover--empty) { box-shadow: none; }
 :root:not([data-skin]) :is(.segmented :is(a[aria-current], button[aria-pressed="true"]), .segmented__pill, .works__pill, .study-views__pill) { box-shadow: var(--edge); }
 :root:not([data-skin]) .segmented--slide[data-pill] > a[aria-current] { box-shadow: none; }
 /*

@@ -78,7 +78,7 @@ export function FilmPage({ type, label, item, document, timeZone, neighbours }: 
           </nav>
           <div className="film-hero">
             <div className="film-hero__poster work__cover">
-              <Cover image={item.cover} title={item.title} previewWidth={800} eager />
+              <Cover image={item.cover} title={item.title} previewWidth={800} priority="high" />
             </div>
             <div className="film-hero__info">
               <div className="film-hero__eyebrow">
@@ -229,7 +229,7 @@ export function BookPage({ type, label, item, document, timeZone, neighbours }: 
           </nav>
           <div className="book-hero">
             <div className="book-poster work__cover">
-              <Cover image={item.cover} title={item.title} previewWidth={800} eager />
+              <Cover image={item.cover} title={item.title} previewWidth={800} priority="high" />
             </div>
             <div className="book-hero__info">
               <div className="book-hero__eyebrow">
