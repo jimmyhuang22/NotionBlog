@@ -155,7 +155,8 @@
 @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
   .work__edges { display: block; }
   .work-game__main .work__neighbours, .work-game__main .work__neighbours-pending,
-  .film-page__body .work__neighbours, .film-page__body .work__neighbours-pending { display: none; }
+  .film-page__body .work__neighbours, .film-page__body .work__neighbours-pending,
+  .book-page__body .work__neighbours, .book-page__body .work__neighbours-pending { display: none; }
   .work__foot-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 8px; padding: 14px 18px; border-radius: var(--radius-md); background: var(--card); box-shadow: 0 0 0 1px var(--rule); font-size: var(--text-sm); }
   .work__foot-nav a { color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .work__foot-nav a:hover { color: var(--accent); }
