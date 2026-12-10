@@ -8,7 +8,7 @@
 
 上海发布与恢复（2026-11-22）：新加坡先验收，上海单库替换后自检，Mac mini 从外部做浏览器验收。换库前的回退归档只长期保存在 Mac mini，由它日常隔离实还原。恢复流程有变化时使用上海备用机演练。见[决定](decisions/2026-11-22-shanghai-single-database-and-mac-recovery.md)与[部署流程](PRODUCTION_DEPLOYMENT.md#上海单库替换与恢复)。
 
-新加坡应用版本保留（2026-12-11）：每次发布验收通过后先核对 systemd 引用，再清理已确认退役的网站版本。保留运行中的正式站和预览站、最近一个已核验的回退版本，以及两份历史备份。见[决定](decisions/2026-12-11-singapore-release-retirement.md)与[发布收尾步骤](PRODUCTION_DEPLOYMENT.md#新加坡网站版本清理)。
+新加坡应用版本保留（2026-12-11）：发布收尾脚本在验收通过后核对 systemd 引用，再清理已确认退役的网站版本。保留运行中的正式站和预览站、最近一个已核验的回退版本，以及两份历史备份。引用不明确时停止清理，成功时回报实际释放空间。见[决定](decisions/2026-12-11-singapore-release-retirement.md)与[发布收尾步骤](PRODUCTION_DEPLOYMENT.md#新加坡网站版本清理)。
 
 生产回退（2026-11-19）：只有站点不可用、核心功能故障，或者存在数据或权限风险时，才按当次授权立即回退到已验收版本。轻微展示问题记录为已知问题，修好后随下一版一起发布。见[决定](decisions/2026-11-19-production-rollback-policy.md)与[部署流程](PRODUCTION_DEPLOYMENT.md#生产回退原则)。
 
