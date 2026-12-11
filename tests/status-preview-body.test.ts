@@ -82,3 +82,28 @@ test("inline equations are kept whole and stale previews are removed without a b
   const stale = statusPreview({ ...item, previewBody: [paragraph("Stale")], previewBodyTruncated: true }, null);
   assert.ok(!Object.hasOwn(stale, "previewBody")); assert.ok(!Object.hasOwn(stale, "previewBodyTruncated"));
 });
+
+test("standalone Bilibili bookmarks are immediately visible with an untracked destination", () => {
+  const block: ContentBlock = { id: "video", type: "bookmark", title: "www.bilibili.com",
+    url: "https://www.bilibili.com/video/BV1AbCdEfG12/?spm_id_from=list&p=2&t=42", description: null };
+  const entry = statusPreview({ ...item, text: [] }, { blocks: [block], toc: [], completeness: "complete" });
+  assert.equal(entry.hasMoreBody, false);
+  assert.deepEqual(entry.previewBody, [{ ...block, url: "https://www.bilibili.com/video/BV1AbCdEfG12/?p=2&t=42" }]);
+  assert.equal(entry.previewBodyTruncated, false);
+});
+
+test("long text still expands and nested and ordinary bookmarks retain their original behavior", () => {
+  const direct: ContentBlock = { id: "video", type: "embed", title: "Video",
+    url: "https://bilibili.com/video/BV1AbCdEfG12/", display: "link" };
+  const ordinary: ContentBlock = { id: "other", type: "bookmark", title: "Other",
+    url: "https://bilibili.com.example.test/video/BV1AbCdEfG12/", description: null };
+  const toggle: ContentBlock = { id: "nested", type: "toggle", title: [{ text: "Open" }],
+    children: [{ ...direct, id: "nested-video" }] };
+  const entry = statusPreview(item, { blocks: [paragraph("a".repeat(401)), ordinary, toggle, direct], toc: [], completeness: "complete" });
+  assert.equal(entry.hasMoreBody, true);
+  assert.equal(entry.previewBodyTruncated, true);
+  assert.deepEqual(entry.previewBody?.map(block => block.id), ["p", "video"]);
+  const nested = statusPreview({ ...item, text: [] }, { blocks: [toggle, ordinary], toc: [], completeness: "complete" });
+  assert.deepEqual(nested.previewBody?.map(block => block.id), ["nested"]);
+  assert.equal(nested.hasMoreBody, true);
+});

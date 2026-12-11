@@ -5,13 +5,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BlockObjectResponse } from "@notionhq/client";
 import { createDemo, demoId, demoParagraph, DEMO_PNG } from "../scripts/notion-sync/demo.ts";
+import { WorkerError } from "../scripts/notion-sync/errors.ts";
 import { createHeicConverter } from "../scripts/notion-sync/heic.ts";
 import { createWebsiteImageDownloader } from "../scripts/website-sync/download.ts";
 import { createIndependentMediaPort } from "../scripts/website-incremental-sync/independent-media.ts";
 import { createHostBudget } from "../scripts/website-incremental-sync/host-budget.ts";
+import { createStatusVideoReader } from "../scripts/website-incremental-sync/status-video.ts";
 import { parseWebsiteNotionConfig } from "../src/server/notion/website-config.ts";
 import { configDigest } from "../src/server/database/website-validation.ts";
 import type { NotionReadClient } from "../src/server/notion/types.ts";
+import { publicBlockId } from "../src/server/notion/blocks.ts";
 import { prepareSinglePage, createSinglePagePreparationPort, type PagePreparationOptions } from "../scripts/website-incremental-sync/source.ts";
 import type { PreparedDelta, PublicationState } from "../scripts/website-incremental-sync/executor.ts";
 import { runIncrementalCycle } from "../scripts/website-incremental-sync/executor.ts";
@@ -230,4 +233,63 @@ test("actual image adapters defer transient preparation, retain the five-failure
       now += 86_400_000; assert.equal((await run()).claimed, 0); assert.equal(requests, 5);
     }
   });
+});
+
+test("one status collects a Bilibili preview through independent media and reuses it after an unrelated edit", async () => {
+  const s = fixture(), blockId = demoId(57009), bvid = "BV1AbCdEfG12";
+  const href = `https://www.bilibili.com/video/${bvid}/?p=2`;
+  const bookmark = { ...demoParagraph(blockId, s.owner, ""), type: "bookmark",
+    bookmark: { url: href + "&spm_id_from=tracking", caption: [] } } as unknown as BlockObjectResponse;
+  const unrelated = { ...bookmark, id: demoId(57010), bookmark: { url: "https://example.test/link", caption: [] } } as BlockObjectResponse;
+  s.demo.blocks.set(s.owner, [bookmark, unrelated]);
+  const budget = createHostBudget();
+  let calls = 0, images = 0;
+  const readStatusVideo = createStatusVideoReader(budget, async (url, init) => {
+    calls++; assert.equal(url, `https://api.bilibili.com/x/web-interface/view?bvid=${bvid}`);
+    assert.equal(init?.redirect, "error");
+    return Response.json({ code: 0, data: { bvid, title: "视频标题", duration: 499,
+      pages: [{ page: 2, duration: 173 }], pic: "http://i0.hdslb.com/bfs/archive/cover.jpg" } });
+  });
+  const media = { assetId: `a1.${"d".repeat(64)}`, ownerPageId: s.owner, objectKey: `sha256/${"d".repeat(64)}`,
+    sha256: "d".repeat(64), byteSize: 200, mime: "image/jpeg" as const, width: 1280, height: 720 };
+  const cover = { id: media.assetId, src: `/media/v2/${media.assetId}`, alt: "", width: 1280, height: 720 };
+  try {
+    const first = await prepareSinglePage({ ...s.options, readStatusVideo, prepareImage: async input => {
+      images++;
+      assert.equal(input.ownerPageId, s.owner);
+      assert.equal(input.blockId, blockId);
+      assert.equal(input.url, "https://i0.hdslb.com/bfs/archive/cover.jpg");
+      return { verified: true, media, image: cover };
+    } });
+    if (first.outcome !== "ready") assert.fail(first.outcome);
+    assert.equal(calls, 1); assert.equal(images, 1);
+    assert.equal(budget.statistics().sourceRequests, 1);
+    assert.ok(budget.statistics().sourceBytes > 0);
+    assert.deepEqual(first.media, [media]);
+    assert.deepEqual(first.record.detail.document?.blocks, [
+      { id: publicBlockId(blockId), type: "bookmark", title: "视频标题", url: href, description: null,
+        videoPreview: { cover, durationSeconds: 173 } },
+      { id: publicBlockId(unrelated.id), type: "bookmark", title: "example.test", url: "https://example.test/link", description: null },
+    ]);
+    const next = await prepareSinglePage({ ...s.options, readStatusVideo, previousStatus: {
+      record: first.record, media: first.media, readerVerified: true, publicationRevision: "revision",
+      configDigest: s.options.expectedConfigDigest, schemaDigest: "c".repeat(64),
+    } });
+    assert.deepEqual(next, first);
+    assert.equal(calls, 1);
+    for (const failure of [null, "IMAGE_UNAVAILABLE", "IMAGE_REJECTED", "RATE_LIMITED"] as const) {
+      const missing = await prepareSinglePage({ ...s.options, readStatusVideo, prepareImage: async () => {
+        if (failure) throw new WorkerError(failure);
+        return null;
+      } });
+      if (missing.outcome !== "ready") assert.fail(missing.outcome);
+      assert.deepEqual(missing.media, []);
+      const video = missing.record.detail.document?.blocks[0];
+      assert.ok(video?.type === "bookmark");
+      assert.deepEqual(video.videoPreview, { cover: null, durationSeconds: 173 });
+    }
+    await assert.rejects(prepareSinglePage({ ...s.options, readStatusVideo, prepareImage: async () => {
+      throw new Error("MEDIA_DESCRIPTOR_MISMATCH");
+    } }), /MEDIA_DESCRIPTOR_MISMATCH/u);
+  } finally { budget.close(); }
 });
