@@ -116,7 +116,7 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.entry-video-card:has(.entry-video-card__cover) .entry-video-card__title { padding-bottom: 3px; font-size: 0.9375rem; }
+.entry-video-card:has(.entry-video-card__cover) .entry-video-card__title { padding-bottom: 3px; font-size: var(--text-base); }
 
 /* Body images from the list: one shows whole, two or more become an even grid of crops. */
 /* Pictures sit inside the card, under the words. */
