@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CONTENT_KINDS } from "../config/features.ts";
 import { fixtureItems } from "../fixtures/content.ts";
 import { projectLinks, projectMeta } from "../src/lib/project.ts";
-import { MAX_QUERY, isSearchShortcut, kindLabels, readQuery, searchHref, searchResultHref, searchKinds, splitMatch, stepOption, readableExcerpt, hitExcerpt } from "../src/lib/search.ts";
+import { MAX_QUERY, isSearchShortcut, kindLabels, positiveSearchKinds, pushRecentQuery, readQuery, searchCoverAspect, searchHitFacts, searchHref, searchResultHref, searchKinds, searchScopeForPath, splitMatch, stepOption, readableExcerpt, hitExcerpt } from "../src/lib/search.ts";
 import { readStatusFocus, readStatusHash } from "../src/lib/status-focus.ts";
 
 test("a search query is trimmed and refused when empty, too long or unprintable", () => {
@@ -100,4 +100,80 @@ test("a result shows an excerpt only when its title does not hold the words, wit
   assert.equal(hitExcerpt({ title: "王国之泪", excerpt: "游玩内容目标 游玩感受 截图 感受" }, "塞尔达"), "");
   assert.equal(hitExcerpt({ title: "Assessment 2", excerpt: "" }, "墨尔本"), "");
   assert.equal(hitExcerpt({ title: "Lab", excerpt: "看 | a | b | | --- | --- | 墨尔本" }, "墨尔本"), "看 （表格） 墨尔本");
+});
+
+test("searchScopeForPath defaults to all-site on home/search/about and to the active section on section routes", () => {
+  assert.equal(searchScopeForPath("/"), null);
+  assert.equal(searchScopeForPath("/search?q=test"), null);
+  assert.equal(searchScopeForPath("/about"), null);
+  assert.equal(searchScopeForPath("/works"), null);
+  assert.equal(searchScopeForPath("/library/movies"), "movie");
+  assert.equal(searchScopeForPath("/library/movies/breaking-bad?foo=1"), "movie");
+  assert.equal(searchScopeForPath("/library/books/three-body#excerpts"), "book");
+  assert.equal(searchScopeForPath("/library/games"), "game");
+  assert.equal(searchScopeForPath("/photos/kyoto"), "album");
+  assert.equal(searchScopeForPath("/status"), "status");
+  assert.equal(searchScopeForPath("/study/cs101/notes/raft"), "study-note");
+  assert.equal(searchScopeForPath("/blog/hello"), "post");
+  assert.equal(searchScopeForPath("/projects/site"), "project");
+  assert.equal(searchScopeForPath("/library/movies", ["status", "book"]), null);
+  assert.equal(searchScopeForPath("/library/books", ["status", "book"]), "book");
+});
+
+test("positiveSearchKinds keeps only positive counts in canonical navigation order", () => {
+  assert.deepEqual(
+    positiveSearchKinds({ book: 3, movie: 0, status: 1, "study-note": 2 }, ["status", "study-note", "movie", "book"]),
+    [
+      { kind: "status", label: "动态", count: 1 },
+      { kind: "study-note", label: "笔记", count: 2 },
+      { kind: "book", label: "书籍", count: 3 },
+    ],
+  );
+  assert.deepEqual(positiveSearchKinds(undefined), []);
+});
+
+test("searchHitFacts produces concise identifying metadata and omits the kind label when scoped", () => {
+  assert.deepEqual(
+    searchHitFacts({ kind: "book", details: { kind: "book", authors: ["刘慈欣"], status: "read" } }),
+    ["书籍", "刘慈欣"],
+  );
+  assert.deepEqual(
+    searchHitFacts({ kind: "book", details: { kind: "book", authors: ["刘慈欣"], status: "read" } }, { scopedKind: "book" }),
+    ["刘慈欣"],
+  );
+  assert.deepEqual(
+    searchHitFacts({ kind: "book", details: { kind: "book", authors: [], status: "reading" } }, { scopedKind: "book" }),
+    ["在读"],
+  );
+  assert.deepEqual(
+    searchHitFacts({ kind: "movie", details: { kind: "movie", mediaType: "剧集", status: "watched" } }),
+    ["影视", "剧集", "看过"],
+  );
+  assert.deepEqual(
+    searchHitFacts({ kind: "movie", details: { kind: "movie", mediaType: "电影", status: "watched" } }, { scopedKind: "movie" }),
+    ["看过"],
+  );
+  assert.deepEqual(
+    searchHitFacts({ kind: "game", details: { kind: "game", status: "clear", platforms: ["Steam"], playedTime: { value: 70, unit: "hour" }, rating: null } }),
+    ["游戏", "Steam", "70 小时"],
+  );
+  assert.deepEqual(
+    searchHitFacts({ kind: "album", details: { kind: "album", date: { start: "2025-11-01", end: null, precision: "date" }, photoCount: 24 } }, { timeZone: "Asia/Shanghai" }),
+    ["相册", "2025 年 11 月 1 日", "24 张"],
+  );
+  assert.deepEqual(
+    searchHitFacts({ kind: "status", details: { kind: "status", recordedAt: { start: "2025-11-18", end: null, precision: "date" } } }, { timeZone: "Asia/Shanghai" }),
+    ["动态", "2025 年 11 月 18 日"],
+  );
+  assert.equal(searchCoverAspect("movie"), "poster");
+  assert.equal(searchCoverAspect("book"), "book");
+  assert.equal(searchCoverAspect("game"), "wide");
+  assert.equal(searchCoverAspect("album"), "album");
+  assert.equal(searchCoverAspect("study-note"), null);
+});
+
+test("pushRecentQuery deduplicates case-insensitively, keeps newest first, and caps length", () => {
+  assert.deepEqual(pushRecentQuery(["三体", "Steam", "王小波"], "  steam  ", 5), ["steam", "三体", "王小波"]);
+  assert.deepEqual(pushRecentQuery(["1", "2", "3", "4", "5"], "6", 5), ["6", "1", "2", "3", "4"]);
+  assert.deepEqual(pushRecentQuery(["三体"], "   ", 5), ["三体"]);
 });

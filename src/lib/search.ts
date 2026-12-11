@@ -1,5 +1,7 @@
 import type { ContentKind } from "../../contracts/content.ts";
 import type { SearchHit } from "../../contracts/website.ts";
+import { rangeLabel } from "./format.ts";
+import { cardTimeLabel, knownStatusLabel, platformChips, type LibraryItem } from "./library.ts";
 import { statusFocusHref } from "./status-focus.ts";
 
 /** Sections a reader can narrow a search to, in navigation order, with the label shown on each result. */
@@ -84,4 +86,120 @@ export function readableExcerpt(text: string): string {
   if (!/\|\s*:?-{3,}/u.test(text)) return text;
   const first = text.indexOf("|"), last = text.lastIndexOf("|");
   return `${text.slice(0, first).trimEnd()} （表格） ${text.slice(last + 1).trimStart()}`.trim();
+}
+
+/**
+ * Default search scope inferred from the current route (2026-12-11):
+ * home, search, about, and works open all-site search; section lists and their detail pages
+ * default to that section's content kind (when enabled), with one-click/Backspace widening to all-site.
+ */
+export function searchScopeForPath(pathname: string, enabledKinds?: readonly ContentKind[]): ContentKind | null {
+  const clean = pathname.split(/[?#]/u)[0] ?? "";
+  let scope: ContentKind | null = null;
+  if (clean === "/library/movies" || clean.startsWith("/library/movies/")) scope = "movie";
+  else if (clean === "/library/books" || clean.startsWith("/library/books/")) scope = "book";
+  else if (clean === "/library/games" || clean.startsWith("/library/games/")) scope = "game";
+  else if (clean === "/photos" || clean.startsWith("/photos/")) scope = "album";
+  else if (clean === "/status" || clean.startsWith("/status/")) scope = "status";
+  else if (clean === "/study" || clean.startsWith("/study/")) scope = "study-note";
+  else if (clean === "/blog" || clean.startsWith("/blog/")) scope = "post";
+  else if (clean === "/projects" || clean.startsWith("/projects/")) scope = "project";
+  if (!scope) return null;
+  if (enabledKinds && !enabledKinds.includes(scope)) return null;
+  return scope;
+}
+
+export type SearchCoverAspect = "poster" | "book" | "wide" | "album";
+
+export function searchCoverAspect(kind: ContentKind): SearchCoverAspect | null {
+  if (kind === "movie") return "poster";
+  if (kind === "book") return "book";
+  if (kind === "game") return "wide";
+  if (kind === "album" || kind === "status") return "album";
+  return null;
+}
+
+/**
+ * Positive per-kind counts in canonical navigation order; zero-hit sections are omitted so filter rows stay quiet.
+ */
+export function positiveSearchKinds(
+  kindCounts: Partial<Record<ContentKind, number>> | undefined,
+  enabledKinds?: readonly ContentKind[],
+): { kind: ContentKind; label: string; count: number }[] {
+  if (!kindCounts) return [];
+  const allowed = enabledKinds ? new Set(enabledKinds) : null;
+  const rows: { kind: ContentKind; label: string; count: number }[] = [];
+  for (const [kind, label] of searchKinds) {
+    if (allowed && !allowed.has(kind)) continue;
+    const count = kindCounts[kind] ?? 0;
+    if (count > 0) rows.push({ kind, label, count });
+  }
+  return rows;
+}
+
+/**
+ * Minimal identifying facts for a search hit (极简 v2, 2026-12-11):
+ * omits the kind name when already narrowed to that kind, and picks only 1–2 high-signal fields
+ * from SearchHitDetails so result rows stay scannable without repeating ratings or detail-page chrome.
+ */
+export function searchHitFacts(
+  hit: Pick<SearchHit, "kind" | "details">,
+  options: { scopedKind?: ContentKind | null; timeZone?: string } = {},
+): string[] {
+  const parts: string[] = [];
+  if (options.scopedKind !== hit.kind) parts.push(kindLabels[hit.kind] ?? "内容");
+  const details = hit.details;
+  if (!details) return parts;
+  const timeZone = options.timeZone ?? "Asia/Shanghai";
+  switch (details.kind) {
+    case "book": {
+      const authors = details.authors.map(author => author.trim()).filter(Boolean).slice(0, 2);
+      if (authors.length) parts.push(authors.join(" / "));
+      else {
+        const status = knownStatusLabel({ kind: "book", status: details.status } as LibraryItem);
+        if (status) parts.push(status);
+      }
+      break;
+    }
+    case "movie": {
+      const mediaType = details.mediaType?.trim();
+      if (mediaType && mediaType !== "电影") parts.push(mediaType);
+      const status = knownStatusLabel({ kind: "movie", status: details.status } as LibraryItem);
+      if (status) parts.push(status);
+      break;
+    }
+    case "game": {
+      const chips = platformChips(details.platforms);
+      if (chips[0]) parts.push(chips[0].label);
+      const played = cardTimeLabel(details.playedTime);
+      if (played) parts.push(played);
+      else {
+        const status = knownStatusLabel({ kind: "game", status: details.status } as LibraryItem);
+        if (status) parts.push(status);
+      }
+      break;
+    }
+    case "album": {
+      const date = rangeLabel(details.date, timeZone);
+      if (date) parts.push(date);
+      if (typeof details.photoCount === "number" && details.photoCount > 0) parts.push(`${details.photoCount} 张`);
+      break;
+    }
+    case "status": {
+      const date = rangeLabel(details.recordedAt, timeZone);
+      if (date) parts.push(date);
+      break;
+    }
+  }
+  return parts;
+}
+
+export const RECENT_SEARCHES_KEY = "notionblog-search-recent-v1";
+
+/** Maintain up to `max` recent trimmed valid queries, deduplicated case-insensitively with newest first. */
+export function pushRecentQuery(list: readonly string[], raw: string, max = 5): string[] {
+  const query = readQuery(raw);
+  if (!query) return list.slice(0, max);
+  const folded = query.toLocaleLowerCase();
+  return [query, ...list.filter(entry => entry.toLocaleLowerCase() !== folded)].slice(0, max);
 }

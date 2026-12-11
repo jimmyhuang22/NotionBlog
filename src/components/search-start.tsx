@@ -5,6 +5,7 @@ import { imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { siteNav } from "../lib/site-nav.ts";
 import { statusLabel, type LibraryItem } from "../lib/library.ts";
 import { isEnabledContentKind } from "../../config/features.ts";
+import { SearchRecentChips } from "./search-recent-chips";
 import { SectionLinks } from "./site-ways";
 
 const KINDS: [LibraryKind, string][] = [["movie", "影视"], ["book", "书籍"], ["game", "游戏"]];
@@ -28,6 +29,7 @@ export async function SearchStart() {
   const works = (await Promise.all(shelves.map(async ([kind, label]) => ({ label, item: await latest(kind) })))).filter((entry): entry is { label: string; item: LibraryItem } => !!entry.item);
   return (
     <div className="search-start">
+      <SearchRecentChips />
       {works.length ? (
         <section aria-labelledby="search-start-recent">
           <h2 id="search-start-recent" className="search-start__title">最近看过、读过、玩过的</h2>
