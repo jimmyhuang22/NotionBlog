@@ -65,6 +65,61 @@
 .entry__card p { margin: 0; font-size: var(--text-body); line-height: 1.75; white-space: pre-wrap; }
 /* The words a shade lighter than the title, still well above 4.5 against every card. */
 .entry__card-body > p, .entry__card .prose { color: color-mix(in srgb, var(--ink) 78%, var(--card)); }
+
+.entry__card:not(.entry__card--full):has(.entry-video-card__cover) { width: min(520px, 100%); }
+.entry-video-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  max-width: min(488px, 100%);
+  margin-top: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--soft) 34%, var(--card));
+  color: var(--ink);
+}
+.entry-video-card:has(.entry-video-card__cover) { grid-template-columns: minmax(0, 43%) minmax(0, 1fr); padding: 7px; }
+.entry-video-card:hover { border-color: var(--accent); }
+.entry-video-card:hover .entry-video-card__title { color: var(--accent); }
+.entry-video-card:focus-visible { outline-offset: 3px; }
+.entry-video-card__frame {
+  display: none;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--soft);
+}
+.entry-video-card__frame:has(.entry-video-card__cover) { display: block; }
+.entry-video-card__cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.entry-video-card__duration {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 5px;
+  border-radius: var(--radius-xs);
+  background: rgb(0 0 0 / 72%);
+  color: #fff;
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.entry-video-card__title {
+  min-width: 0;
+  font-family: var(--font-hand);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .entry-video-card:has(.entry-video-card__cover) { grid-template-columns: minmax(0, 1fr); }
+  .entry-video-card:has(.entry-video-card__cover) .entry-video-card__title { padding: 0 3px 3px; }
+}
+
 /* Body images from the list: one shows whole, two or more become an even grid of crops. */
 /* Pictures sit inside the card, under the words. */
 .entry__photos { display: grid; gap: 8px; margin-top: 14px; }

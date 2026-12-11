@@ -3,7 +3,7 @@ import { isFullPage, type PageObjectResponse } from "@notionhq/client";
 import type { StoredMedia } from "../../contracts/sync.ts";
 import type { WebsiteRecord } from "../../contracts/website-sync.ts";
 import { canonicalJson, configDigest, validateMedia, validateWebsiteRecord } from "../../src/server/database/website-validation.ts";
-import type { RegisterBlockImageInput } from "../../src/server/notion/blocks.ts";
+import { publicBlockId, type RegisterBlockImageInput } from "../../src/server/notion/blocks.ts";
 import { gameCaseSourceRevision } from "../../src/server/notion/game-case-fields.ts";
 import { normalizeId } from "../../src/server/notion/config.ts";
 import { createWebsiteNotionRepository } from "../../src/server/notion/website-repository.ts";
@@ -11,9 +11,11 @@ import { assertWebsiteSourceSchema, websiteCollectionTimeZone, type WebsiteNotio
 import type { ConfirmedWithdrawal } from "../../src/server/database/incremental-publication.ts";
 import type { NotionReadClient } from "../../src/server/notion/types.ts";
 import { sanitizePublicText } from "../../src/server/notion/public-text.ts";
+import { WorkerError } from "../notion-sync/errors.ts";
 import { assertCompleteTraversal } from "../website-sync/worker.ts";
 import type { QueueTicket } from "./queue.ts";
 import type { PreparedDelta, Preparation, PublicationState } from "./executor.ts";
+import { prepareStatusVideoBlocks, type ReadStatusVideo } from "./status-video.ts";
 
 export interface PreparedImage { image: ImageAsset; media: StoredMedia; verified: true }
 export interface PagePreparationOptions {
@@ -21,6 +23,8 @@ export interface PagePreparationOptions {
   ticket: QueueTicket; ordinal: number; deniedPageIds?: ReadonlySet<string>; signal: AbortSignal;
   /** Stable descriptors for reused or newly verified independent assets. */
   prepareImage(input: RegisterBlockImageInput, signal: AbortSignal): Promise<PreparedImage | "dimensions-rejected" | null>;
+  readStatusVideo?: ReadStatusVideo;
+  previousStatus?: PublishedPage | null;
 }
 export type PreparedPage = { outcome: "ready"; record: WebsiteRecord; media: StoredMedia[] } |
   { outcome: "review"; code: string } | { outcome: "pending"; code: string };
@@ -42,6 +46,7 @@ export async function prepareSinglePage(options: PagePreparationOptions): Promis
   const media = new Map<string, StoredMedia>();
   let firstVersion: string | undefined, unavailable = false;
   const gameFields = source.kind === "game" ? source.fields : undefined;
+  const videoLocators = new Map<string, string>();
   async function read<T>(call: () => Promise<T>) { guard(options.signal); const value = await call(); guard(options.signal); return value; }
   const client: NotionReadClient = {
     getPage: id => read(async () => {
@@ -53,33 +58,75 @@ export async function prepareSinglePage(options: PagePreparationOptions): Promis
     }),
     getDataSource: id => read(() => options.client.getDataSource(id)),
     getBlock: id => read(() => options.client.getBlock(id)),
-    listBlocks: id => read(() => options.client.listBlocks(id)),
+    listBlocks: id => read(async () => {
+      const blocks = await options.client.listBlocks(id);
+      if (options.readStatusVideo && source.kind === "status" && id === canonical) {
+        for (const block of blocks) {
+          if ((block.type === "bookmark" || block.type === "embed" || block.type === "video") && !block.archived && !block.in_trash &&
+            block.parent.type === "page_id" && normalizeId(block.parent.page_id) === canonical) {
+            videoLocators.set(publicBlockId(block.id), normalizeId(block.id));
+          }
+        }
+      }
+      return blocks;
+    }),
     ...(options.client.listPages ? { listPages: (id: string) => read(() => options.client.listPages!(id)) } : {}),
     ...(options.client.getDatabase ? { getDatabase: (id: string) => read(() => options.client.getDatabase!(id)) } : {}),
   };
-  const repository = createWebsiteNotionRepository({ client, config: options.config, timeZone,
-    registerImage: async input => {
-      const asset = await read(() => options.prepareImage(input, options.signal));
-      if (asset === "dimensions-rejected") {
-        if (!input.acceptDimensions) throw new Error("MEDIA_DESCRIPTOR_MISMATCH");
-        return null;
-      }
-      if (!asset || asset.verified !== true) { unavailable = true; return null; }
-      validateMedia(asset.media);
-      if (asset.media.assetId !== asset.image.id || asset.media.ownerPageId !== normalizeId(input.ownerPageId) ||
-        asset.image.src !== `/media/v2/${asset.media.assetId}` ||
-        asset.image.width !== asset.media.width || asset.image.height !== asset.media.height) throw new Error("MEDIA_DESCRIPTOR_MISMATCH");
-      const old = media.get(asset.media.assetId);
-      if (old && JSON.stringify(old) !== JSON.stringify(asset.media)) throw new Error("MEDIA_DESCRIPTOR_MISMATCH");
-      media.set(asset.media.assetId, asset.media); return { ...asset.image, alt: sanitizePublicText(asset.image.alt) };
-    },
-  });
+  function keepMedia(asset: StoredMedia, image: ImageAsset, ownerPageId: string) {
+    validateMedia(asset);
+    if (asset.assetId !== image.id || asset.ownerPageId !== normalizeId(ownerPageId) ||
+      image.src !== `/media/v2/${asset.assetId}` || image.width !== asset.width || image.height !== asset.height) {
+      throw new Error("MEDIA_DESCRIPTOR_MISMATCH");
+    }
+    const old = media.get(asset.assetId);
+    if (old && JSON.stringify(old) !== JSON.stringify(asset)) throw new Error("MEDIA_DESCRIPTOR_MISMATCH");
+    media.set(asset.assetId, asset);
+    return { ...image, alt: sanitizePublicText(image.alt) };
+  }
+  async function registerImage(input: RegisterBlockImageInput, optional = false) {
+    const asset = await read(() => options.prepareImage(input, options.signal));
+    if (asset === "dimensions-rejected") {
+      if (!input.acceptDimensions) throw new Error("MEDIA_DESCRIPTOR_MISMATCH");
+      return null;
+    }
+    if (!asset || asset.verified !== true) { if (!optional) unavailable = true; return null; }
+    return keepMedia(asset.media, asset.image, input.ownerPageId);
+  }
+  const repository = createWebsiteNotionRepository({ client, config: options.config, timeZone, registerImage });
   const record = await repository.collectRecord(canonical, { kind: source.kind, ordinal: options.ordinal, denied: options.deniedPageIds });
   if (!record || record.evidence.sourceKey !== options.ticket.sourceKey) return { outcome: "review", code: "SOURCE_SCOPE_UNKNOWN" };
   if (unavailable) return { outcome: "pending", code: "MEDIA_PENDING" };
   if (!record.detail.document) return { outcome: "review", code: "CONTENT_INCOMPLETE" };
   // Preserve existing supported partial representations, reject traversal/media loss.
-  assertCompleteTraversal(record.detail.document.blocks); validateWebsiteRecord(record);
+  assertCompleteTraversal(record.detail.document.blocks);
+  if (source.kind === "status" && options.readStatusVideo) {
+    const previous = options.previousStatus;
+    record.detail.document.blocks = await prepareStatusVideoBlocks(record.detail.document.blocks, {
+      read: options.readStatusVideo,
+      previous: previous?.record.detail.document?.blocks,
+      signal: options.signal,
+      async prepareCover(block, url) {
+        const blockId = videoLocators.get(block.id);
+        if (!blockId) return null;
+        try {
+          return await registerImage({ ownerPageId: canonical, blockId, alt: "", url,
+            acceptDimensions: ({ width, height }) => !!width && !!height && width >= 320 && height >= 180 }, true);
+        } catch (error) {
+          guard(options.signal);
+          if (error instanceof WorkerError && ["IMAGE_REJECTED", "IMAGE_UNAVAILABLE", "RATE_LIMITED"].includes(error.code)) return null;
+          throw error;
+        }
+      },
+      reuseCover: cover => {
+        const prior = previous?.media.find(entry => entry.assetId === cover.id);
+        if (!prior) return false;
+        keepMedia(prior, cover, canonical);
+        return true;
+      },
+    });
+  }
+  validateWebsiteRecord(record);
   const latest = await read(() => options.client.getPage(canonical));
   const version = latest && pageVersion(latest, gameFields);
   if (!firstVersion || version !== firstVersion) return { outcome: "pending", code: "SOURCE_CHANGED_DURING_PREPARATION" };
@@ -144,6 +191,7 @@ export async function preparePublishedWithdrawal(options: PageWithdrawalOptions)
 }
 export interface ContentPreparationOptions<T extends PreparedDelta> {
   client: NotionReadClient; config: WebsiteNotionConfig; prepareImage: PagePreparationOptions["prepareImage"];
+  readStatusVideo?: ReadStatusVideo;
   placement(ticket: QueueTicket, state: PublicationState, signal: AbortSignal): Promise<{ ordinal: number; deniedPageIds?: ReadonlySet<string> }>;
   /** Bounded single-page projection from the independent reader, never an unqualified cache. */
   readPublished(ticket: QueueTicket, state: PublicationState, signal: AbortSignal): Promise<PublishedPage | null>;
@@ -159,13 +207,27 @@ export function createSinglePagePreparationPort<T extends PreparedDelta>(options
   return async (ticket: QueueTicket, state: PublicationState, signal: AbortSignal): Promise<Preparation<T>> => {
     guard(signal);
     const placement = await options.placement(ticket, state, signal); guard(signal);
+    const status = !!options.readStatusVideo && options.config.sources.some(s => s.key === ticket.sourceKey && s.kind === "status");
+    const previousStatus = status ? await options.readPublished(ticket, state, signal) : undefined;
+    guard(signal);
+    if (previousStatus) {
+      if (previousStatus.readerVerified !== true || previousStatus.publicationRevision !== state.publicationRevision ||
+        previousStatus.configDigest !== state.configDigest || previousStatus.schemaDigest !== state.schemaDigest) {
+        return { outcome: "retry", code: "PUBLICATION_VERSION_CHANGED" };
+      }
+      if (previousStatus.record.detail.item.id !== ticket.pageKey || previousStatus.record.evidence.sourceKey !== ticket.sourceKey) {
+        return { outcome: "review", code: "PUBLISHED_PAGE_MISMATCH" };
+      }
+      validateWebsiteRecord(previousStatus.record);
+    }
+    const alreadyPublished = () => previousStatus === undefined ? options.readPublished(ticket, state, signal) : previousStatus;
     const current = await prepareSinglePage({ client: options.client, config: options.config, ticket, signal,
       expectedConfigDigest: state.configDigest, ordinal: placement.ordinal, deniedPageIds: placement.deniedPageIds,
-      prepareImage: options.prepareImage });
+      prepareImage: options.prepareImage, readStatusVideo: options.readStatusVideo, previousStatus });
     if (current.outcome === "pending") return { outcome: "retry", code: current.code };
     if (current.outcome === "review") {
       if (current.code !== "SOURCE_SCOPE_UNKNOWN") return current;
-      const published = await options.readPublished(ticket, state, signal); guard(signal);
+      const published = await alreadyPublished(); guard(signal);
       if (!published) return current;
       const withdrawal = await preparePublishedWithdrawal({ client: options.client, config: options.config, ticket, state,
         published, signal, deniedPageIds: placement.deniedPageIds });
@@ -174,7 +236,7 @@ export function createSinglePagePreparationPort<T extends PreparedDelta>(options
         upserts: [], media: [], withdrawals: [withdrawal.withdrawal] });
       guard(signal); return { outcome: "prepared", delta };
     }
-    const previous = await options.readPublished(ticket, state, signal); guard(signal);
+    const previous = await alreadyPublished(); guard(signal);
     if (previous) {
       if (previous.readerVerified !== true || previous.publicationRevision !== state.publicationRevision ||
         previous.configDigest !== state.configDigest || previous.schemaDigest !== state.schemaDigest) {

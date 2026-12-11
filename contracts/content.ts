@@ -264,6 +264,11 @@ export interface StudyNode {
 }
 export interface CourseTree { courseId: string; nodes: StudyNode[] }
 export interface TableOfContentsEntry { id: string; title: string; level: 1 | 2 | 3 }
+export interface StatusVideoPreview {
+  cover: ImageAsset | null;
+  durationSeconds: number | null;
+}
+
 export type ContentBlock =
   | { id: string; type: "paragraph"; text: TextRun[] }
   | { id: string; type: "heading"; level: 1 | 2 | 3; text: TextRun[] }
@@ -276,8 +281,8 @@ export type ContentBlock =
   | { id: string; type: "divider" }
   | { id: string; type: "table"; hasColumnHeader: boolean; hasRowHeader: boolean; rows: TextRun[][][] }
   | { id: string; type: "columns"; columns: { ratio: number | null; blocks: ContentBlock[] }[] }
-  | { id: string; type: "bookmark"; title: string; url: string; description: string | null }
-  | { id: string; type: "embed"; url: string; title: string; display: "link" | "iframe" }
+  | { id: string; type: "bookmark"; title: string; url: string; description: string | null; videoPreview?: StatusVideoPreview }
+  | { id: string; type: "embed"; url: string; title: string; display: "link" | "iframe"; videoPreview?: StatusVideoPreview }
   | { id: string; type: "child-page"; title: string; target: ContentLink | null }
   | { id: string; type: "table-of-contents" }
   | { id: string; type: "equation"; expression: string }

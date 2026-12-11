@@ -145,7 +145,7 @@ export async function convertNotionRichText(
   return runs;
 }
 
-function publicBlockId(id: string): string {
+export function publicBlockId(id: string): string {
   return `block-${createHash("sha256").update(id.replaceAll("-", "").toLowerCase()).digest("hex").slice(0, 24)}`;
 }
 

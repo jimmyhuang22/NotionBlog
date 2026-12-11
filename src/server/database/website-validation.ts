@@ -1,4 +1,5 @@
 import { gamePlayVideoUrl } from "../../lib/content/game-detail-data.ts";
+import { readBilibiliVideoLink } from "../../lib/bilibili-video.ts";
 import { createHash } from "node:crypto";
 import type { StoredMedia } from "../../../contracts/sync.ts";
 import type { WebsiteRecord } from "../../../contracts/website-sync.ts";
@@ -79,7 +80,15 @@ function runs(x: unknown) {
     }
   }
 }
-function blocks(x: unknown, depth=0) {
+function videoPreview(b: Record<string, unknown>, status: boolean) {
+  if (b.videoPreview === undefined) return;
+  if (!status || !text(b.url) || readBilibiliVideoLink(b.url)?.href !== b.url) bad();
+  const preview=object(b.videoPreview); keys(preview,["cover","durationSeconds"]);
+  if (preview.cover !== null) image(preview.cover);
+  const seconds=preview.durationSeconds;
+  if (seconds !== null && (typeof seconds !== "number" || !Number.isSafeInteger(seconds) || seconds <= 0)) bad();
+}
+function blocks(x: unknown, depth=0, status=false) {
   if (depth>32 || !Array.isArray(x) || x.length>20000) bad();
   for (const v of x) {
     const b=object(v); if (!identity(b.id)) bad();
@@ -97,8 +106,8 @@ function blocks(x: unknown, depth=0) {
       case "divider": case "table-of-contents": check([]);break;
       case "table": check(["hasColumnHeader","hasRowHeader","rows"]);if(typeof b.hasColumnHeader!=="boolean"||typeof b.hasRowHeader!=="boolean"||!Array.isArray(b.rows))bad();for(const row of b.rows){if(!Array.isArray(row))bad();for(const cell of row)runs(cell);}break;
       case "columns": check(["columns"]);if(!Array.isArray(b.columns))bad();for(const v of b.columns){const c=object(v);keys(c,["ratio","blocks"]);if(!num(c.ratio))bad();blocks(c.blocks,depth+1);}break;
-      case "bookmark": check(["title","url","description"]);if(!text(b.title)||!(b.description===null||text(b.description)))bad();url(b.url);break;
-      case "embed": check(["title","url","display"]);if(!text(b.title)||b.display!=="link")bad();url(b.url);break;
+      case "bookmark": check(["title","url","description","videoPreview"]);if(!text(b.title)||!(b.description===null||text(b.description)))bad();url(b.url);videoPreview(b,status);break;
+      case "embed": check(["title","url","display","videoPreview"]);if(!text(b.title)||b.display!=="link")bad();url(b.url);videoPreview(b,status);break;
       case "child-page": check(["title","target"]);if(!text(b.title))bad();if(b.target!==null)link(b.target);break;
       case "equation": check(["expression"]);if(!text(b.expression))bad();break;
       case "unsupported": check(["label"]);if(!text(b.label))bad();break;
@@ -175,7 +184,7 @@ export function validateWebsiteRecord(record: WebsiteRecord): void {
   keys(e,["sourceKey","dataSourceId","databaseParentId","courseId","parentId","ordinal"]);
   if(!text(e.sourceKey)||e.sourceKey.length<1||e.sourceKey.length>128||/[\u0000-\u001f\u007f]/.test(e.sourceKey)||!Number.isInteger(e.ordinal)||(e.ordinal as number)<0)bad();
   for(const k of ["dataSourceId","databaseParentId","courseId","parentId"])if(!(e[k]===null||identity(e[k])))bad();
-  if(detail.document!==null){const d=object(detail.document);keys(d,["blocks","toc","completeness"]);if(!["complete","partial"].includes(d.completeness as string)||!Array.isArray(d.toc))bad();blocks(d.blocks);for(const v of d.toc){const t=object(v);keys(t,["id","title","level"]);if(!identity(t.id)||!text(t.title)||![1,2,3].includes(t.level as number))bad();}}
+  if(detail.document!==null){const d=object(detail.document);keys(d,["blocks","toc","completeness"]);if(!["complete","partial"].includes(d.completeness as string)||!Array.isArray(d.toc))bad();blocks(d.blocks,0,i.kind==="status");for(const v of d.toc){const t=object(v);keys(t,["id","title","level"]);if(!identity(t.id)||!text(t.title)||![1,2,3].includes(t.level as number))bad();}}
   if(Buffer.byteLength(JSON.stringify(r))>8*1024*1024)bad();
 }
 export function validateMedia(x: StoredMedia): void {
