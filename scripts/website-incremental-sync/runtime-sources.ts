@@ -19,11 +19,13 @@ import { createIncrementalNotionTransport } from "./notion-transport.ts";
 import type { NotionRequestScheduler } from "../../src/server/notion/request-scheduler.ts";
 import { createIndependentMediaPort } from "./independent-media.ts";
 import { hostFail, type HostBudget } from "./host-budget.ts";
+import { createStatusVideoReader } from "./status-video.ts";
 
 export function createRuntimeSources(options: { config: WebsiteNotionConfig; store: ContentCacheStore; deniedPageIds: ReadonlySet<string>; frozenPageIds?: ReadonlySet<string>;
   token: string; notionVersion?: string; budget: HostBudget; storage: ObjectStorage; imageCache?: WebsiteImageCache; userAgent?: string;
   convertHeic?: DownloadOptions["convertHeic"]; fetch?: typeof fetch; scheduler?: NotionRequestScheduler }) {
   const { config, budget, store } = options, digest = configDigest(config);
+  const readStatusVideo = createStatusVideoReader(budget);
   const transport = (signal: AbortSignal) => createIncrementalNotionTransport({ token: options.token, notionVersion: options.notionVersion,
     budget, signal, fetch: options.fetch, scheduler: options.scheduler });
   let state: PublicationState, ownersVersion = "", owners = new Map<string, string>();
@@ -56,7 +58,7 @@ export function createRuntimeSources(options: { config: WebsiteNotionConfig; sto
       select(current);
       if (options.frozenPageIds?.has(ticket.pageKey)) return { outcome: "unchanged" as const };
       return createSinglePagePreparationPort({ client: transport(signal).client, config,
-        prepareImage: (input, s) => media.prepare(input, s), prepareDelta: preparePublicationDelta,
+        prepareImage: (input, s) => media.prepare(input, s), prepareDelta: preparePublicationDelta, readStatusVideo,
         readPublished: async (t, v) => store.readPublished(t, v),
         placement: async (t, v, s) => ({ ...store.placement(t, v, store.readPublished(t, v) ? undefined : await newOrdinal(t, s)), deniedPageIds: options.deniedPageIds }),
       })(ticket, current, signal);

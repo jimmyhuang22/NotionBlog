@@ -1,6 +1,7 @@
 import type { ContentBlock, ContentDocument, ImageAsset, StatusEntry, StatusYears, TextRun } from "../../../contracts/content.ts";
 import { ContentServiceError } from "../../../contracts/repository.ts";
 import { dateParts } from "../format.ts";
+import { readBilibiliVideoLink } from "../bilibili-video.ts";
 
 const STATUS_LIST_IMAGES = 9;
 
@@ -26,13 +27,40 @@ export function statusYears(items: StatusEntry[], timeZone: string): StatusYears
   return { years: [...counts].sort(([a], [b]) => b - a).map(([year, count]) => ({ year, count })), undatedCount, timeZone };
 }
 
+type StatusVideoLink = Extract<ContentBlock, { type: "bookmark" | "embed" }>;
+
+export function isStatusVideoLink(block: ContentBlock): block is StatusVideoLink {
+  return (block.type === "bookmark" || block.type === "embed") && readBilibiliVideoLink(block.url) !== null;
+}
+
+/** Video cards use their own preview budget, so a long paragraph never pushes them under the fold. */
+function statusVideoPreview(blocks: ContentBlock[]): StatusVideoLink[] {
+  const videos: StatusVideoLink[] = [];
+  const encoder = new TextEncoder();
+  let bytes = 2;
+  for (const block of blocks) {
+    if (block.type !== "bookmark" && block.type !== "embed") continue;
+    const link = readBilibiliVideoLink(block.url);
+    if (!link) continue;
+    const video = { ...block, url: link.href };
+    const size = encoder.encode(JSON.stringify(video)).byteLength + 1;
+    if (bytes + size > PREVIEW_BYTES || videos.length >= PREVIEW_NODES) break;
+    videos.push(video);
+    bytes += size;
+  }
+  return videos;
+}
+
 /** Derive after authorization/redaction, without changing the stored worker DTO. */
 export function statusPreview(item: StatusEntry, document: ContentDocument | null): StatusEntry {
   const images: ImageAsset[] = [];
   const paragraphs: string[] = [];
+  const videos = document ? statusVideoPreview(document.blocks) : [];
+  const videoIds = new Set(videos.map(video => video.id));
   let hasMoreBody = document === null || document.completeness === "partial";
-  function visit(blocks: ContentBlock[]) {
+  function visit(blocks: ContentBlock[], topLevel = false) {
     for (const block of blocks) {
+      if (topLevel && videoIds.has(block.id)) continue;
       if (block.type === "paragraph") paragraphs.push(block.text.map(run => run.text).join(""));
       else if (block.type === "image") {
         if (images.length < STATUS_LIST_IMAGES) images.push(block.image);
@@ -44,13 +72,14 @@ export function statusPreview(item: StatusEntry, document: ContentDocument | nul
       if (block.type === "columns") for (const column of block.columns) visit(column.blocks);
     }
   }
-  if (document) visit(document.blocks);
+  if (document) visit(document.blocks, true);
   if (paragraphs.length && paragraphs.join("\n").trim() !== item.text.map(run => run.text).join("").trim()) hasMoreBody = true;
   // Never retain a preview from an earlier projection when the current body is absent.
   const { previewBody: _oldPreview, previewBodyTruncated: _oldTruncated, ...base } = item;
   const preview = document ? statusBodyPreview(document.blocks) : undefined;
-  return { ...base, images, hasMoreBody, ...(preview ? {
-    previewBody: preview.blocks, previewBodyTruncated: preview.truncated,
+  const previewBody = [...(preview?.blocks ?? []), ...videos];
+  return { ...base, images, hasMoreBody, ...(previewBody.length ? {
+    previewBody, previewBodyTruncated: preview?.truncated ?? false,
   } : {}) };
 }
 

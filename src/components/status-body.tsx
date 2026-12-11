@@ -14,7 +14,9 @@ import { RichText } from "./rich-text";
 import { useTypesetInline } from "./typeset-inline";
 import { prefersReducedMotion } from "../lib/dom.ts";
 import { readApi, readProblem } from "../lib/read-api.ts";
-import { statusPreviewWithoutImages } from "../lib/content/status.ts";
+import { isStatusVideoLink, statusPreviewWithoutImages } from "../lib/content/status.ts";
+import { bookmarkLabel } from "../lib/bookmark.ts";
+import { StatusVideoCard } from "./status-video-card";
 
 type Problem = "busy" | "failed" | null;
 
@@ -49,12 +51,16 @@ export function StatusBody({ entry, titleLevel = 4 }: {
   // A formula in the list text is typeset as it is in the full body, not left as its source.
   const Equation = useTypesetInline(text);
   const images = entry.images ?? [];
+  const videoLinks = useMemo(() => (entry.previewBody ?? []).filter(isStatusVideoLink), [entry.previewBody]);
+  const videoCards = videoLinks.map(video => (
+    <StatusVideoCard key={video.id} href={video.url} title={bookmarkLabel(video.url, video.title).title} cover={video.videoPreview?.cover ?? null} durationSeconds={video.videoPreview?.durationSeconds ?? null} />
+  ));
   // Only an explicit false means text and images already are the whole body; an adapter that
   // does not report the field keeps the expand control.
   // The opening of the body, typeset. Kept as one object so its formulas are typeset once.
   const preview = useMemo<ContentDocument | null>(() => {
     // The current collapsed card renders images in its own strip until it adopts ordered previews.
-    const blocks = statusPreviewWithoutImages(entry.previewBody ?? []);
+    const blocks = statusPreviewWithoutImages((entry.previewBody ?? []).filter(block => !isStatusVideoLink(block)));
     return blocks.length ? { blocks, toc: [], completeness: "complete" } : null;
   }, [entry.previewBody]);
   const clip = useRef<HTMLDivElement>(null);
@@ -179,7 +185,12 @@ export function StatusBody({ entry, titleLevel = 4 }: {
   }
 
   // An empty or unavailable body adds nothing: keep the list text and say so.
-  const full = open && loaded?.document && (loaded.document.blocks.length > 0 || loaded.document.completeness === "partial") ? loaded.document : null;
+  const fullDocument = useMemo(() => {
+    if (!loaded?.document || !videoLinks.length) return loaded?.document ?? null;
+    const videoIds = new Set(videoLinks.map(block => block.id));
+    return { ...loaded.document, blocks: loaded.document.blocks.filter(block => !videoIds.has(block.id)) };
+  }, [loaded, videoLinks]);
+  const full = open && fullDocument && (fullDocument.blocks.length > 0 || fullDocument.completeness === "partial") ? fullDocument : null;
   // The control sits on the card's last line, under the pictures, both folded and unfolded (F36).
   const more = canExpand ? (
     <button ref={control} type="button" className={closing ? "entry__more entry__more--riding" : "entry__more"} onClick={toggle} aria-disabled={pending} aria-expanded={open}>
@@ -191,6 +202,7 @@ export function StatusBody({ entry, titleLevel = 4 }: {
       <div ref={card} className="card entry__card entry__card--full">
         <div ref={body} className="entry__card-body">
           <Title className="entry__card-title">{entry.title}</Title>
+          {videoCards}
           <BrowserDocumentBody document={full} topHeading={titleLevel + 1} imagePreviewWidth={800} />
           {/* Where the folded card has its pictures, so the control stays the same button and keeps focus. */}
           {null}
@@ -213,6 +225,7 @@ export function StatusBody({ entry, titleLevel = 4 }: {
             <BrowserDocumentBody document={preview} topHeading={titleLevel + 1} />
           </div>
         ) : hasBody ? <p><RichText runs={text} Equation={Equation} /></p> : null}
+        {videoCards}
         {images.length ? (
           <LightboxProvider className={`entry__photos entry__photos--${Math.min(images.length, 3)}${tall ? " entry__photos--tall" : ""}`}>
             {images.map((image, index) => <ContentImage key={`${image.id}:${index}`} image={image} previewWidth={single ? 800 : 400} />)}
