@@ -13,6 +13,8 @@ import { notionIconPath } from "@/components/social-icon-paths";
 import { getContentProvider } from "@/lib/content";
 import { isSocialEnabled } from "@/lib/content/social";
 import { siteNav } from "@/lib/site-nav";
+import { isEnabledContentKind } from "../../config/features.ts";
+import { searchKinds } from "@/lib/search";
 import { getSiteConfig } from "@/lib/site";
 import { contactCode } from "@/lib/contact";
 import { inputModeScript } from "@/lib/input-mode";
@@ -50,6 +52,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   const site = getSiteConfig();
   const contact = contactCode(site.socials);
   const nav: NavItem[] = siteNav();
+  const enabledSearchKinds = searchKinds.filter(([kind]) => isEnabledContentKind(kind)).map(([kind]) => kind);
   return (
     <html lang="zh-CN" className="font-nunito" data-scroll-behavior="smooth" data-public-cache={publicCacheEnabled() ? "tagged-v1" : undefined} suppressHydrationWarning>
       {/* The script's text must come from a plain module. Taken from a "use client" file it reaches the browser as a reference to that file's code, and the page then waits on it while becoming interactive; when that code arrived late, hydration failed now and then. */}
@@ -61,7 +64,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link className="site-header__brand" href="/">{site.siteName}</Link>
             <NavLinks items={nav} />
             <div className="site-header__tools">
-              <SearchPalette />
+              <SearchPalette enabledKinds={enabledSearchKinds} timeZone={site.timeZone} />
               <ThemeControls />
             </div>
           </div>

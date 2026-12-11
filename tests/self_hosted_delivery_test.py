@@ -16,9 +16,48 @@ ROOT = Path(__file__).resolve().parents[1]
 CODE = ROOT / 'scripts/self-hosted-delivery'
 sys.path.insert(0, str(CODE))
 import completion as c
+import visible as fingerprint
 spec = importlib.util.spec_from_file_location('entry', CODE / 'sync-entry.py')
 entry = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(entry)
+
+
+class VisibleFingerprintTests(unittest.TestCase):
+    def test_rehashed_baseline_is_bound_to_the_ack_and_preserves_the_original(self):
+        ack = {"id": "original", "bundleHash": "a" * 64}
+        upstream = {"version": "v1", "content": {"visibleDigest": "b" * 64, "mediaCount": 2}}
+        baseline = {"id": ack["id"], "bundleHash": ack["bundleHash"],
+                    "oldVisibleDigest": upstream["content"]["visibleDigest"], "visibleDigest": "c" * 64}
+        self.assertEqual(fingerprint.acknowledged_upstream(ack, upstream, baseline),
+                         {"version": "v1", "content": {"visibleDigest": "c" * 64, "mediaCount": 2}})
+        self.assertEqual(upstream["content"]["visibleDigest"], "b" * 64)
+        self.assertIs(fingerprint.acknowledged_upstream({"id": "later"}, upstream, baseline), upstream)
+        self.assertIs(fingerprint.acknowledged_upstream(ack, upstream, None), upstream)
+        for field in ("bundleHash", "oldVisibleDigest", "visibleDigest"):
+            with self.assertRaisesRegex(ValueError, "VISIBLE_BASELINE_MISMATCH"):
+                fingerprint.acknowledged_upstream(ack, upstream, {**baseline, field: "different"})
+
+    def test_trophy_digest_reads_both_platforms_through_published_readers(self):
+        queries = []
+
+        def query(sql):
+            queries.append(sql)
+            return "[true,false,false,true,false,false,false]" if len(queries) == 1 else "fixture-digest"
+
+        self.assertEqual(fingerprint.trophy_digest(query), "fixture-digest")
+        self.assertIn("steam_achievements', 'SELECT'", queries[0])
+        self.assertIn("nb_game_trophies_api.read_game_sets(", queries[1])
+        self.assertIn("nb_game_trophies_api.read_steam_game_sets(", queries[1])
+        self.assertEqual(queries[1].count("'published'"), 2)
+        self.assertIn("nb_v2.record_eligible", queries[1])
+
+    def test_steam_privilege_drift_stops_the_digest_before_reading_trophies(self):
+        for value in ("[true,false,false,false,false,false,false]", "[true,false,false,true,true,false,false]",
+                      "[true,false,false,true,false,false,true]"):
+            calls = []
+            with self.assertRaisesRegex(ValueError, "TROPHY_ACCESS_CHANGED"):
+                fingerprint.trophy_digest(lambda sql: calls.append(sql) or value)
+            self.assertEqual(len(calls), 1)
 
 
 class DeliveryTests(unittest.TestCase):
