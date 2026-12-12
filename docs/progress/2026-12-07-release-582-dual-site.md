@@ -13,7 +13,7 @@
 | 站点 | 架构 | 本次 `BUILD_ID` | 完成切换（北京时间） | 站内 / 主机检查 | 正式 HTTPS 与专项检查 |
 | --- | --- | --- | --- | --- | --- |
 | 新加坡 | ARM64 | `kAg68HrmKjGTl1_4K33wB` | 01:28 | 进程健康、错误日志 0、站内 19 项通过 | 直连 HTTPS 17 项基本检查 + 游戏区 Chrome 全项 + 展示图 200/304/404 缓存全过 |
-| 上海 | x86_64 | `jNTiDdnydvhX3oAU5FpXu` | 01:38 | 进程健康、错误日志 0、接收器 `Rotation.container(active)` 通过 | 源站正式 TLS 31 项基本检查 + 回环 TLS Chrome 游戏区全项通过；展示图容器端 200/304/404 与缓存头全过，443 网关仍覆写 `Cache-Control`（见下方说明） |
+| 上海 | x86_64 | `jNTiDdnydvhX3oAU5FpXu` | 01:38 | 进程健康、错误日志 0、接收器 `Rotation.container(active)` 通过 | 源站正式 TLS 31 项基本检查 + 回环 TLS Chrome 游戏区全项通过；展示图容器端 200/304/404 与缓存头通过，发布时 443 网关覆写 `Cache-Control`（见 12 月 12 日复查） |
 
 ## 验收结果
 
@@ -26,7 +26,17 @@
   - 回归与负向检查：`/`、`/library/movies`、`/library/books` 零横向溢出、0 页内脚本错误；`/blog` 与 `/projects` 返回 404，安全头正常。
 - **展示图浏览器缓存验收（抽查游戏封面 `/media/v2/a1.<hash>?thumbnail=400`）**：
   - **新加坡正式 HTTPS**：首次 GET 返回 `200`（`18,972 B` WebP）、`Cache-Control: private, max-age=86400, must-revalidate`、`CDN-Cache-Control: no-store` 与强 `ETag`；带相同 `If-None-Match` 复请求返回无正文 `304`（`0 B`，`ETag` 与 `CDN-Cache-Control: no-store` 保持一致）；不存在的图片返回 `404` 且 `Cache-Control: private, no-store`。
-  - **上海**：应用容器本机端口返回与新加坡一致的 `200`、`Cache-Control: private, max-age=86400, must-revalidate`、`CDN-Cache-Control: no-store` 与强 `ETag`；上海正式 443 入口同样返回强 `ETag`、条件请求无正文 `304`（`0 B`）、`CDN-Cache-Control: no-store` 及不存在图片 `404`（`private, no-store`），但因上海 443 反向代理网关沿用了历史预览头规则，对响应强制覆写了 `Cache-Control: private, no-store`。因该项属更严格的私有不缓存策略、无安全或可用性风险且反向代理配置需单独授权，本次不回退、未擅自改动代理配置，列为待跟进项。
+  - **上海发布时**：应用容器本机端口返回与新加坡一致的 `200`、`Cache-Control: private, max-age=86400, must-revalidate`、`CDN-Cache-Control: no-store` 与强 `ETag`。正式 443 入口也返回强 `ETag`、无正文 `304` 和缺图 `404`，当时网关将 `Cache-Control` 覆写为 `private, no-store`，一天浏览器缓存尚未生效。
+
+### 2026-12-12 展示图缓存复查
+
+北京时间 12 月 12 日，直连新加坡与上海各自的正式 HTTPS 入口，对同一张展示图执行只读抽查。**两站正式入口均确认一天浏览器私有缓存已生效，上海发布时的缓存头问题结案。**
+
+- 两站首次 GET 均返回 `200` 和强 `ETag`，正文各 `18,972 B`。
+- 带相同 `If-None-Match` 复请求均返回 `304`，正文为 `0 B`。两站的 `200` 与 `304` 均返回 `Cache-Control: private, max-age=86400, must-revalidate` 和 `CDN-Cache-Control: no-store`。
+- 两站不存在的图片均返回 `404` 和 `Cache-Control: private, no-store`。
+
+本轮响应正文共 `37,944 B`，约 `38 KB`。复查仅观察正式入口的实际响应。
 
 ## 退役清理、用量与限制
 
@@ -34,6 +44,4 @@
 - **上海收尾**：清理本次差异包与临时分片共 4 份文件 `455,443` 字节（约 `0.46 MB`），保留现役 `#582`、指定回退 `#575`（`Xge0dP8RxT0i0gIenzAZT`）及本次差异基档，剩余可用空间 `12.05 GiB`（仍满足 ≥ 10 GiB 预留，可容纳下次收包、恢复与索引峰值；历史上留存的 23 个旧版应用槽位建议后续按需单独安排旧版本清理）。
 - **本机收尾**：移除临时 `linux/amd64` 构建容器与构建卷，验收截图与回执保留在忽略目录 `.local/release-582-dual-site/`。
 - **云端用量**：本次获准部署上传约 `7.70 MB`（新加坡源码包 `7.49 MB` + 上海差异包 `0.21 MB`）；双站公网 HTTPS、媒体缓存实测与浏览器验收读量合计约 `14 MB` 左右（远低于每日 50 MB 预算）。
-- **限制与下一项**：
-  - 上海 443 反向代理对正式域名仍保留历史 `Cache-Control: private, no-store` 覆写，导致上海访客端尚无法按 `max-age=86400` 命中浏览器本地缓存（`ETag` 与 `304` 已生效），待用户单独授权后调整上海网关配置放行上游 `Cache-Control`（同时保持预览域 `no-store` 与 `CDN-Cache-Control: no-store`）。
-  - 移动端真机 4 标签触控间距与实机观感待实际设备复核。
+- **限制与下一项**：移动端真机 4 标签触控间距与实机观感待实际设备复核。
