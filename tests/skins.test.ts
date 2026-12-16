@@ -14,6 +14,7 @@ test("a skin with one scheme always shows it; the others follow the stored choic
 
 test("the arrow keys walk the skins in their listed order and wrap round at either end", () => {
   const ids = skins.map(skin => skin.id);
+  assert.deepEqual(ids, ["island", "apple", "ink", "y2k"]);
   assert.equal(skinAfter(ids[0]!, 1), ids[1]);
   assert.equal(skinAfter(ids[1]!, -1), ids[0]);
   assert.equal(skinAfter(ids[0]!, -1), ids[ids.length - 1]);
@@ -22,7 +23,7 @@ test("the arrow keys walk the skins in their listed order and wrap round at eith
   assert.equal(skinAfter(ids[0]!, 0), ids[0]);
 });
 
-test("root attributes leave the default skin unmarked and pin the fixed schemes", () => {
+test("root attributes leave the ink skin unmarked and pin the fixed schemes", () => {
   assert.deepEqual(rootAttributes("ink", null), { skin: null, theme: null });
   assert.deepEqual(rootAttributes("ink", "dark"), { skin: null, theme: "dark" });
   assert.deepEqual(rootAttributes("apple", "light"), { skin: "apple", theme: "light" });
@@ -35,7 +36,7 @@ test("only listed skins are accepted and the pre-paint script knows every one", 
   assert.equal(isSkin("apple"), true);
   assert.equal(isSkin("neon"), false);
   assert.equal(isSkin(undefined), false);
-  assert.equal(DEFAULT_SKIN, "ink");
+  assert.equal(DEFAULT_SKIN, "island");
   for (const skin of skins) {
     if (skin.id === DEFAULT_SKIN) continue;
     assert.ok(themeScript.includes(`"${skin.id}"`), `${skin.id} is missing from the pre-paint script`);
@@ -45,20 +46,21 @@ test("only listed skins are accepted and the pre-paint script knows every one", 
 
 test("the pre-paint script applies a stored skin and its fixed scheme without touching anything else", () => {
   const run = (stored: Record<string, string>) => {
-    const dataset: Record<string, string> = {};
+    const dataset: Record<string, string> = { skin: DEFAULT_SKIN };
     const fn = new Function("document", "localStorage", themeScript);
     fn({ documentElement: { dataset } }, { getItem: (key: string) => stored[key] ?? null });
     return dataset;
   };
-  assert.deepEqual(run({}), {});
-  assert.deepEqual(run({ theme: "dark" }), { theme: "dark" });
+  assert.deepEqual(run({}), { skin: "island" });
+  assert.deepEqual(run({ theme: "dark" }), { skin: "island", theme: "dark" });
+  assert.deepEqual(run({ skin: "ink", theme: "dark" }), { theme: "dark" });
   assert.deepEqual(run({ skin: "island", theme: "light" }), { skin: "island", theme: "light" });
   assert.deepEqual(run({ skin: "island" }), { skin: "island" });
   assert.deepEqual(run({ skin: "y2k" }), { skin: "y2k", theme: "light" });
   assert.deepEqual(run({ skin: "apple", theme: "light" }), { skin: "apple", theme: "light" });
-  assert.deepEqual(run({ skin: "neon", theme: "odd" }), {});
-  // The pixel skin was removed on 2026-10-19; a visitor who had chosen it gets ink, with their stored scheme.
-  assert.deepEqual(run({ skin: "pixel", theme: "dark" }), { theme: "dark" });
+  assert.deepEqual(run({ skin: "neon", theme: "odd" }), { skin: "island" });
+  // The pixel skin was removed on 2026-10-19; a visitor who had chosen it gets island, with their stored scheme.
+  assert.deepEqual(run({ skin: "pixel", theme: "dark" }), { skin: "island", theme: "dark" });
   // The notebook was replaced by the island on 2026-10-21; a visitor who had chosen it arrives at the island with their scheme.
   assert.deepEqual(run({ skin: "note", theme: "dark" }), { skin: "island", theme: "dark" });
   assert.deepEqual(run({ skin: "note" }), { skin: "island" });
