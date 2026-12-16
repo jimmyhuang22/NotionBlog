@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { spreadRadius } from "../lib/spread.ts";
-import { DEFAULT_SKIN, isScheme, isSkin, rootAttributes, schemeFor, skinAfter, skinOf, skins, type Scheme, type SkinId, type Transition, currentSkin } from "../lib/skins.ts";
+import { BASE_SKIN, DEFAULT_SKIN, isScheme, isSkin, rootAttributes, schemeFor, skinAfter, skinOf, skins, type Scheme, type SkinId, type Transition, currentSkin } from "../lib/skins.ts";
 import { closeOnLeave, useMenuDismiss } from "./use-dismiss";
 import { prefersReducedMotion } from "../lib/dom.ts";
 
@@ -27,7 +27,7 @@ const markers = skins.map(skin => markerOf(skin.transition));
 /** Use the scheme the page is showing for either favicon link, whichever one the browser picks. */
 function syncIcons() {
   const { skin: current, theme } = document.documentElement.dataset;
-  const skin = isSkin(current) ? current : DEFAULT_SKIN;
+  const skin = isSkin(current) ? current : BASE_SKIN;
   const scheme = schemeFor(skin, isScheme(theme) ? theme : null, systemScheme());
   const links = document.querySelectorAll<HTMLLinkElement>('link:is([rel="icon"], [rel="apple-touch-icon"])[href^="/site-icon/"]');
   for (const link of links) {

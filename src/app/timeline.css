@@ -67,6 +67,7 @@
 .entry__card-body > p, .entry__card .prose { color: color-mix(in srgb, var(--ink) 78%, var(--card)); }
 
 .entry__card:not(.entry__card--full):has(.entry-video-card__cover) { width: min(520px, 100%); }
+.entry__card--brief:has(.entry-video-card__cover):not(:has(.entry__photos)) { width: min(392px, 100%); }
 .entry-video-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -81,7 +82,7 @@
   background: color-mix(in srgb, var(--soft) 34%, var(--card));
   color: var(--ink);
 }
-.entry-video-card:has(.entry-video-card__cover) { grid-template-columns: minmax(0, 43%) minmax(0, 1fr); padding: 7px; }
+.entry-video-card:has(.entry-video-card__cover) { max-width: min(344px, 100%); padding: 7px; }
 .entry-video-card:hover { border-color: var(--accent); }
 .entry-video-card:hover .entry-video-card__title { color: var(--accent); }
 .entry-video-card:focus-visible { outline-offset: 3px; }
@@ -115,10 +116,7 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-@media (max-width: 560px) {
-  .entry-video-card:has(.entry-video-card__cover) { grid-template-columns: minmax(0, 1fr); }
-  .entry-video-card:has(.entry-video-card__cover) .entry-video-card__title { padding: 0 3px 3px; }
-}
+.entry-video-card:has(.entry-video-card__cover) .entry-video-card__title { padding-bottom: 3px; font-size: var(--text-base); }
 
 /* Body images from the list: one shows whole, two or more become an even grid of crops. */
 /* Pictures sit inside the card, under the words. */

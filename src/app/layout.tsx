@@ -18,7 +18,7 @@ import { searchKinds } from "@/lib/search";
 import { getSiteConfig } from "@/lib/site";
 import { contactCode } from "@/lib/contact";
 import { inputModeScript } from "@/lib/input-mode";
-import { themeScript } from "@/lib/skins";
+import { DEFAULT_SKIN, themeScript } from "@/lib/skins";
 import { siteMetadata } from "@/lib/seo/metadata";
 import { publicCacheEnabled } from "@/server/public-cache/policy";
 import { visitorAnalyticsConfig } from "@/server/analytics/config";
@@ -54,7 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   const nav: NavItem[] = siteNav();
   const enabledSearchKinds = searchKinds.filter(([kind]) => isEnabledContentKind(kind)).map(([kind]) => kind);
   return (
-    <html lang="zh-CN" className="font-nunito" data-scroll-behavior="smooth" data-public-cache={publicCacheEnabled() ? "tagged-v1" : undefined} suppressHydrationWarning>
+    <html lang="zh-CN" data-skin={DEFAULT_SKIN} className="font-nunito" data-scroll-behavior="smooth" data-public-cache={publicCacheEnabled() ? "tagged-v1" : undefined} suppressHydrationWarning>
       {/* The script's text must come from a plain module. Taken from a "use client" file it reaches the browser as a reference to that file's code, and the page then waits on it while becoming interactive; when that code arrived late, hydration failed now and then. */}
       <head><script dangerouslySetInnerHTML={{ __html: themeScript + inputModeScript + penScript }} /></head>
       <body>

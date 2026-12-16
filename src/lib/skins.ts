@@ -1,6 +1,6 @@
 /**
  * The site's visual themes ("skins"). Each one fixes which colour schemes it offers and how it
- * arrives when the visitor switches to it. Ink is the default and needs no attribute on the root.
+ * arrives when the visitor switches to it. Ink is the CSS base and needs no attribute on the root.
  */
 export type Scheme = "light" | "dark";
 export type SkinId = "ink" | "apple" | "island" | "y2k";
@@ -16,13 +16,14 @@ export interface Skin {
 }
 
 export const skins: readonly Skin[] = [
-  { id: "ink", label: "墨水", schemes: ["light", "dark"], transition: "spread" },
-  { id: "apple", label: "苹果", schemes: ["light", "dark"], transition: "fade" },
   { id: "island", label: "岛屿", schemes: ["light", "dark"], transition: "pop" },
+  { id: "apple", label: "苹果", schemes: ["light", "dark"], transition: "fade" },
+  { id: "ink", label: "墨水", schemes: ["light", "dark"], transition: "spread" },
   { id: "y2k", label: "千禧", schemes: ["light"], transition: "bubble" },
 ];
 
-export const DEFAULT_SKIN: SkinId = "ink";
+export const DEFAULT_SKIN: SkinId = "island";
+export const BASE_SKIN: SkinId = "ink";
 
 export function isSkin(value: unknown): value is SkinId {
   return skins.some(skin => skin.id === value);
@@ -61,7 +62,7 @@ export function schemeFor(skin: SkinId, stored: Scheme | null, system: Scheme): 
 export function rootAttributes(skin: SkinId, stored: Scheme | null): { skin: SkinId | null; theme: Scheme | null } {
   const { schemes } = skinOf(skin);
   return {
-    skin: skin === DEFAULT_SKIN ? null : skin,
+    skin: skin === BASE_SKIN ? null : skin,
     theme: schemes.length === 1 ? schemes[0]! : stored && schemes.includes(stored) ? stored : null,
   };
 }
@@ -70,4 +71,4 @@ export function rootAttributes(skin: SkinId, stored: Scheme | null): { skin: Ski
  * Runs before paint so a stored choice never flashes the default look. Generated from the list
  * above: the skins with one scheme force it, the others keep the stored light/dark choice.
  */
-export const themeScript = `try{var d=document.documentElement,s=localStorage.getItem("skin"),t=localStorage.getItem("theme"),r=${JSON.stringify(replacedSkins)},f=${JSON.stringify(Object.fromEntries(skins.filter(skin => skin.schemes.length === 1).map(skin => [skin.id, skin.schemes[0]])))};if(r.hasOwnProperty(s))s=r[s];if(${JSON.stringify(skins.filter(skin => skin.id !== DEFAULT_SKIN).map(skin => skin.id))}.indexOf(s)>=0)d.dataset.skin=s;else s="${DEFAULT_SKIN}";if(f[s])t=f[s];if(t==="light"||t==="dark")d.dataset.theme=t}catch(e){}`;
+export const themeScript = `try{var d=document.documentElement,s=localStorage.getItem("skin"),t=localStorage.getItem("theme"),r=${JSON.stringify(replacedSkins)},f=${JSON.stringify(Object.fromEntries(skins.filter(skin => skin.schemes.length === 1).map(skin => [skin.id, skin.schemes[0]])))};if(r.hasOwnProperty(s))s=r[s];if(${JSON.stringify(skins.map(skin => skin.id))}.indexOf(s)<0)s="${DEFAULT_SKIN}";if(s==="${BASE_SKIN}")delete d.dataset.skin;else d.dataset.skin=s;if(f[s])t=f[s];if(t==="light"||t==="dark")d.dataset.theme=t}catch(e){}`;
