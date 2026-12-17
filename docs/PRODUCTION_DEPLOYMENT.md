@@ -125,6 +125,8 @@ Mac mini 换网络后的首次使用，先检查归档盘与管理凭据能否�
 
 ## 构建与切换前预检
 
+将[图标校验映射](../scripts/self-hosted/release_icons.py)与本机部署入口放在同一目录，变更后核对两份文件一致。双站应用发布和回退时调用 `endpoint_files(repo, commit)`，传入目标版本的完整提交号。脚本直接读取该提交的 `src/lib/skins.ts`，将 `/favicon.ico` 映射到 `DEFAULT_SKIN` 的浅色图标。无法识别默认主题时停止。使用目标版本已核验的素材摘要检查默认地址及四套主题各三个地址，共 13 项。千禧深色地址仍校验浅色图标。调整主题声明或图标规则后，运行 `python3 -m unittest discover -s tests -p test_release_icons.py`，并用实际发布和回退提交复核。
+
 保持两站现有架构，不因一次构建失败迁移系统。预检脚本 `scripts/self-hosted/preflight.ts` 不安装依赖、不读取真实配置、不联网、不启动私人程序。以下是后续获准部署时的步骤，不表示本机修改已安装到主机。
 
 1. **两份依赖均须完整**：核对根目录和 `scripts/game-sync` 的 package.json 与各自 lockfile，检查适用架构的非 optional 包及已存在 optional 包的锁定版本，并确认构建关键入口和声明文件可读。`psn-api` 即使不作为网站任务运行，仍被全工程类型检查引用；只复用根 node_modules 不够。缺少包时在独立新 release 按原锁准备依赖，游戏依赖安装沿用 `--ignore-scripts`；不复制或运行私人同步根。预检只核元数据／必要入口，不替代完整性校验和实际构建。
