@@ -35,6 +35,23 @@ def read_json(path):
     return json.loads(path.read_text())
 
 
+# Release #610 retried its failed switch in a separate job directory.
+ISLAND_COMMIT = "24655499283256bf53539d25e4f1e1625cbf73b8"
+
+
+def switch_receipt(deployment, commit):
+    retry = commit == ISLAND_COMMIT
+    directory = deployment / ("temp-" + commit[:12]) / ("sg-switch-island" if retry else "sg-switch")
+    receipt = read_json(directory / "result.json")
+    if retry:
+        job = read_json(directory / "request.json")
+        require(job.get("commit") == commit and receipt.get("commit") == commit
+                and re.fullmatch(r"[0-9a-f]{64}", job.get("_requestHash") or "")
+                and job["_requestHash"] == receipt.get("requestHash"),
+                "Release #610 switch request mismatch")
+    return directory, receipt
+
+
 def atomic_write(path, content, mode=0o600):
     fd, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}-")
     staged = Path(name)
@@ -101,8 +118,7 @@ def retire_locked(request):
     require((live / ".next/BUILD_ID").read_text().strip() == request["buildId"], "Accepted build changed")
     require((fallback / "RELEASE_COMMIT").read_text().strip() == fallback_commit, "Rollback commit mismatch")
 
-    switch = deployment / ("temp-" + live_commit[:12]) / "sg-switch"
-    current_receipt = read_json(switch / "result.json")
+    switch, current_receipt = switch_receipt(deployment, live_commit)
     saved = read_json(switch / "rollback.json")
     require(current_receipt["status"] == "PASS" and current_receipt["commit"] == live_commit
             and current_receipt["data"]["buildId"] == request["buildId"], "Release switch receipt mismatch")
@@ -110,7 +126,7 @@ def retire_locked(request):
             and current_receipt["data"]["previousCommit"] == fallback_commit, "Rollback receipt mismatch")
     fallback_build = (fallback / ".next/BUILD_ID").read_text().strip()
     require(bool(fallback_build), "Rollback build ID is missing")
-    fallback_receipt = read_json(deployment / ("temp-" + fallback_commit[:12]) / "sg-switch/result.json")
+    _, fallback_receipt = switch_receipt(deployment, fallback_commit)
     require(fallback_receipt["status"] == "PASS" and fallback_receipt["commit"] == fallback_commit
             and fallback_receipt["data"]["release"] == str(fallback)
             and fallback_receipt["data"]["buildId"] == fallback_build
@@ -129,7 +145,7 @@ def retire_locked(request):
         commit = (path / "RELEASE_COMMIT").read_text().strip()
         require(re.fullmatch(r"[0-9a-f]{40}", commit) and path.name == "production-" + commit[:12],
                 f"Unknown release identity: {path.name}")
-        old = read_json(deployment / ("temp-" + commit[:12]) / "sg-switch/result.json")
+        _, old = switch_receipt(deployment, commit)
         require(old["status"] == "PASS" and old["commit"] == commit and old["data"]["release"] == str(path)
                 and old["finishedAt"] < fallback_receipt["finishedAt"],
                 f"Candidate may be staged or newer than rollback: {path.name}")
