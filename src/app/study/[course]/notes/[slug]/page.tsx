@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { contentMetadata } from "@/lib/seo/metadata";
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function NotePage({ params }: Props) {
+async function NotePage({ params }: Props) {
   const { course, slug } = await params;
   const { course: courseItem, note } = await getStudyNote(course, slug);
   // A note reached through another course's address is treated as not available.
@@ -77,3 +78,5 @@ export default async function NotePage({ params }: Props) {
     </>
   );
 }
+
+export default versionedPage(NotePage);

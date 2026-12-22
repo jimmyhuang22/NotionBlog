@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import { TocList } from "@/components/blocks";
 import { ProjectLinks, ProjectStack } from "@/components/project-list";
@@ -15,7 +16,7 @@ type Props = { params: Promise<{ slug: string }> };
 const route = detailRoute("project", "项目");
 export const generateMetadata = route.generateMetadata;
 
-export default async function ProjectPage(props: Props) {
+async function ProjectPage(props: Props) {
   const detail = await route.load(props);
   const { item, document } = detail;
   const toc = document?.toc ?? [];
@@ -47,3 +48,5 @@ export default async function ProjectPage(props: Props) {
     </div>
   );
 }
+
+export default versionedPage(ProjectPage);

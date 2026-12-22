@@ -1,4 +1,5 @@
 import "server-only";
+import { renderVersion } from "./render-version.ts";
 import { getDatabaseRuntime } from "../database/runtime.ts";
 import { getSiteConfig } from "../../lib/site/index.ts";
 import { contentFeatures } from "../../../config/features.ts";
@@ -7,14 +8,17 @@ import { readPublicProjection, validatePublicCacheStamp, type ProjectionAdmissio
 import { withListReadBudget } from "../list-read-budget.ts";
 import { sharedSocialProjectionCache } from "./shared-projection.ts";
 
+export async function readStamp() {
+  const result = await getDatabaseRuntime().cacheStateDb.query<{ result: unknown }>("SELECT nb_cache_api.read_stamp() AS result");
+  return validatePublicCacheStamp(result.rows.length === 1 ? result.rows[0]!.result : null);
+}
+
 async function readProjectionWithCache<T>(scope: PublicCacheScope, operation: string, args: unknown, load: () => Promise<T>,
   admission?: ProjectionAdmission<T>, sharedRows = false): Promise<T> {
   if (!publicCacheEnabled()) return load();
   return readPublicProjection(scope, operation, args, publicCacheNamespace(process.env, getSiteConfig(), contentFeatures), {
-    async stamp() {
-      const result = await getDatabaseRuntime().cacheStateDb.query<{ result: unknown }>("SELECT nb_cache_api.read_stamp() AS result");
-      return validatePublicCacheStamp(result.rows.length === 1 ? result.rows[0]!.result : null);
-    },
+    stamp: readStamp,
+    accepted: renderVersion().observe,
     // Fixed day and publication generations are part of the key. No SWR extends the hard boundary.
     read: sharedRows ? sharedSocialProjectionCache.read : async (key, tags, load) => {
       // Also supported by the Node operator/route harness; do not load Next caching when disabled.

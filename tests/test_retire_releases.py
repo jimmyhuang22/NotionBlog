@@ -118,6 +118,42 @@ class ReleaseRetirementTest(unittest.TestCase):
         self.assertTrue(all(p.read_text() == p.name for p in self.backups))
         self.assertEqual(worker.retire(self.request), result)
 
+    def check_retry(self, char):
+        commit = char * 40
+        normal = self.deploy / ("temp-" + commit[:12]) / "sg-switch"
+        retry = normal.with_name("sg-switch-island")
+        normal.rename(retry)
+        normal.mkdir()
+        (normal / "result.json").write_text('{"status":"FAILED"}')
+        result = retry / "result.json"
+        receipt = json.loads(result.read_text())
+        result.write_text(json.dumps({**receipt, "requestHash": "e" * 64}))
+        job = retry / "request.json"
+        job.write_text(json.dumps({"commit": commit, "_requestHash": "e" * 64}))
+        inspect = {**self.request, "inspect": True}
+        with patch.object(worker, "ISLAND_COMMIT", commit):
+            self.assertEqual(worker.retire(inspect)["candidates"], [self.old.name])
+            job.write_text(json.dumps({"commit": commit, "_requestHash": "f" * 64}))
+            with self.assertRaisesRegex(worker.RetirementBlocked, "request mismatch"):
+                worker.retire(self.request)
+            self.assertTrue(self.old.exists())
+
+    def test_retry_as_live(self):
+        self.check_retry("a")
+
+    def test_retry_as_fallback(self):
+        self.check_retry("b")
+
+    def test_retry_as_candidate(self):
+        self.check_retry("c")
+
+    def test_same_prefix_does_not_select_retry(self):
+        commit = worker.ISLAND_COMMIT[:12] + "f" * 28
+        normal = self.deploy / ("temp-" + commit[:12]) / "sg-switch"
+        normal.mkdir(parents=True)
+        (normal / "result.json").write_text("{}")
+        self.assertEqual(worker.switch_receipt(self.deploy, commit)[0], normal)
+
     def test_unknown_systemd_reference_blocks_before_removal(self):
         (self.units / "another.service").write_text(f"WorkingDirectory={self.old}\n")
         with self.assertRaisesRegex(worker.RetirementBlocked, "Configuration references retired release"):

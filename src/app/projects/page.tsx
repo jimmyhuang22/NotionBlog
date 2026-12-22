@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProjectList } from "@/components/project-list";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "项目" };
 
 const PAGE_SIZE = 24;
 
-export default async function ProjectsPage() {
+async function ProjectsPage() {
   // Rendered per request (public cache review, 2026-10-21): its data still comes from the shared cache, but a
   // notice about a failed read must never be kept as the page.
   await alwaysFresh();
@@ -26,3 +27,5 @@ export default async function ProjectsPage() {
     </div>
   );
 }
+
+export default versionedPage(ProjectsPage);

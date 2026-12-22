@@ -1,3 +1,5 @@
+import "@/app/library/game-trophies.css";
+import { versionedPage } from "@/lib/versioned-page";
 import { preload } from "react-dom";
 import { gameDetailArtwork, gameDetailDesktopMedia, imagePreviewSrc } from "@/lib/content/image-preview";
 import { cache, Suspense } from "react";
@@ -115,7 +117,7 @@ async function Neighbours({ item, timeZone, listHref, listLabel }: { item: Libra
   }
 }
 
-export default async function LibraryDetailPage(props: Props) {
+async function LibraryDetailPage(props: Props) {
   // Rendered per request (public cache review, 2026-10-21): its data still comes from the shared cache, but a
   // notice about a failed read must never be kept as the page.
   await alwaysFresh();
@@ -140,3 +142,5 @@ export default async function LibraryDetailPage(props: Props) {
   if (item.kind === "book") return <BookPage type={type} label={section.label} item={item} document={document} timeZone={timeZone} neighbours={neighbours} />;
   return <GamePage type={type} label={section.label} item={item} document={document} timeZone={timeZone} neighbours={neighbours} trophySets={trophySets} />;
 }
+
+export default versionedPage(LibraryDetailPage);

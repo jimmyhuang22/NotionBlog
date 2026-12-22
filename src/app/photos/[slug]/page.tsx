@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import { RichDocumentBody } from "@/components/rich-document";
 import { detailRoute } from "@/lib/detail-route";
@@ -12,7 +13,7 @@ type Props = { params: Promise<{ slug: string }> };
 const route = detailRoute("album", "相册");
 export const generateMetadata = route.generateMetadata;
 
-export default async function AlbumPage(props: Props) {
+async function AlbumPage(props: Props) {
   const detail = await route.load(props);
   const { item, document } = detail;
   return (
@@ -31,3 +32,5 @@ export default async function AlbumPage(props: Props) {
     </div>
   );
 }
+
+export default versionedPage(AlbumPage);

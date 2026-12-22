@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: item ? [item.code, item.title].filter(Boolean).join(" · ") : "学习项目" };
 }
 
-export default async function StudyProjectPage({ params }: Props) {
+async function StudyProjectPage({ params }: Props) {
   await freshWhenUncached();
   const { project } = await params;
   const item = (await getStudyProjects()).find(item => item.slug === project);
@@ -33,3 +34,5 @@ export default async function StudyProjectPage({ params }: Props) {
     </> : <StudyCourseGrid courses={item.courses} />}
   </div>;
 }
+
+export default versionedPage(StudyProjectPage);

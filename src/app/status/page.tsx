@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import { traceContentRead } from "../../server/content-read-timing.ts";
 import type { Metadata } from "next";
@@ -27,7 +28,7 @@ async function readYears(): Promise<StatusYears | null> {
   }
 }
 
-export default async function StatusPage(props: Props) {
+async function StatusPage(props: Props) {
   return traceContentRead("status-page", "status", () => readStatusPage(props));
 }
 
@@ -74,3 +75,5 @@ async function readStatusPage({ searchParams }: Props) {
     </div>
   );
 }
+
+export default versionedPage(StatusPage);

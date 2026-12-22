@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { contentRepository } from "@/lib/content";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "相册" };
 /** The first page of albums comes with the page; the list loads on past it (U18). */
 const PAGE_SIZE = 50;
 
-export default async function PhotosPage() {
+async function PhotosPage() {
   // Rendered per request (public cache review, 2026-10-21): its data still comes from the shared cache, but a
   // notice about a failed read must never be kept as the page.
   await alwaysFresh();
@@ -28,3 +29,5 @@ export default async function PhotosPage() {
     </div>
   );
 }
+
+export default versionedPage(PhotosPage);

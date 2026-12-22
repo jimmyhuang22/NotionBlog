@@ -38,14 +38,12 @@ function subscribe(listener: () => void) {
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const active = useSyncExternalStore(subscribe, () => engaged, () => false);
   return (
-    <>
-    {/* Mounted here, inside every page, so the root layout stays as it is; the loading template is hidden. */}
-    <PublicCacheWatch />
-    <PageSwitch />
-    <ViewTransition enter="none" exit="none"
-      update={active ? { filter: "filter", default: "none" } : "none"} share="none" default="none">
-      {children}
-    </ViewTransition>
-    </>
+    <PublicCacheWatch>
+      <PageSwitch />
+      <ViewTransition enter="none" exit="none"
+        update={active ? { filter: "filter", default: "none" } : "none"} share="none" default="none">
+        {children}
+      </ViewTransition>
+    </PublicCacheWatch>
   );
 }

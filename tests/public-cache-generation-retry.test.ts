@@ -26,6 +26,8 @@ function fixture() {
 for (const scope of ["content", "social", "home"] satisfies PublicCacheScope[]) {
   test(`${scope}: two in-flight generation changes discard both old loads and cache only the stable result`, async () => {
     const f = fixture(); let loads = 0;
+    const accepted: string[] = [];
+    f.ports.accepted = stamp => accepted.push(stamp);
     const read = () => readPublicProjection(scope, "list", [], "fixture", f.ports, async () => {
       const value = { generation: ++loads };
       if (loads < 3) f.change();
@@ -37,6 +39,7 @@ for (const scope of ["content", "social", "home"] satisfies PublicCacheScope[]) 
     assert.deepEqual(f.counts(), { stamps: 6, reads: 3 });
     assert.deepEqual(await read(), { generation: 3 });
     assert.equal(loads, 3, "a later request reuses the stable generation");
+    assert.deepEqual(accepted, ["initial:next:next", "initial:next:next"]);
     assert.deepEqual(f.counts(), { stamps: 7, reads: 4 }, "warm reads retain their single stamp lookup");
   });
 }
