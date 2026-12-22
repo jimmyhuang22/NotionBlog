@@ -1,3 +1,4 @@
+import "@/app/library/game-cases.css";
 import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import type { Metadata } from "next";
