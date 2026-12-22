@@ -1,3 +1,4 @@
+import "@/app/library/game-trophies.css";
 import { versionedPage } from "@/lib/versioned-page";
 import { preload } from "react-dom";
 import { gameDetailArtwork, gameDetailDesktopMedia, imagePreviewSrc } from "@/lib/content/image-preview";

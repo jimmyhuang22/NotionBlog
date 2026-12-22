@@ -1,0 +1,141 @@
+/* A plastic shell in the maker's colour: a thin, even rim, a hinge down the left, a clear sleeve over it all. */
+.game-case__shell { --rim: 3.4cqw; position: absolute; inset: 0; display: block; isolation: isolate; border-radius: var(--radius-sm);
+  padding: var(--rim) var(--rim) var(--rim) calc(var(--rim) * 1.5);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 40%), var(--case-shell);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 -2px 3px rgba(0, 0, 0, 0.18), 0 1px 1px rgba(0, 0, 0, 0.25), 0 14px 22px -14px rgba(0, 0, 0, 0.6); }
+.game-case__shell::before { content: ""; position: absolute; left: calc(var(--rim) * 0.35); top: 6%; bottom: 6%; width: calc(var(--rim) * 0.55); border-radius: 999px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.18) 55%, rgba(0, 0, 0, 0.18)); }
+.game-case__shell::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 26%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, 0.08)); }
+/* Platinum collector's silver rim & subtle cool halo (方案乙, 2026-12-06); hover gloss sweep is exclusive to platinum cases. */
+.game-case[data-platinum] .game-case__shell {
+  box-shadow: inset 0 0 0 1.5px rgba(226, 236, 255, 0.82), inset 0 -2px 4px rgba(0, 0, 0, 0.22), 0 0 0 1.5px rgba(176, 198, 232, 0.65), 0 0 18px -4px rgba(150, 186, 240, 0.45), 0 14px 22px -14px rgba(0, 0, 0, 0.6);
+}
+:root[data-theme="dark"] .game-case[data-platinum] .game-case__shell {
+  box-shadow: inset 0 0 0 1.5px rgba(226, 238, 255, 0.72), inset 0 -2px 4px rgba(0, 0, 0, 0.3), 0 0 0 1.5px rgba(178, 204, 244, 0.52), 0 0 22px -4px rgba(154, 192, 255, 0.38), 0 14px 22px -14px rgba(0, 0, 0, 0.75);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .game-case[data-platinum] .game-case__shell {
+    box-shadow: inset 0 0 0 1.5px rgba(226, 238, 255, 0.72), inset 0 -2px 4px rgba(0, 0, 0, 0.3), 0 0 0 1.5px rgba(178, 204, 244, 0.52), 0 0 22px -4px rgba(154, 192, 255, 0.38), 0 14px 22px -14px rgba(0, 0, 0, 0.75);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .game-case__shell { transition: box-shadow 0.26s var(--ease); }
+  .game-case[data-platinum] .game-case__shell::after {
+    background: linear-gradient(115deg, transparent 18%, rgba(220, 236, 255, 0.52) 34%, rgba(255, 255, 255, 0.14) 46%, transparent 62%);
+    background-size: 240% 100%; background-position: 100% 0; opacity: 0.72;
+    transition: background-position 0.55s var(--ease), opacity 0.3s ease;
+  }
+  :is(.library__wall .library__item, .game-feature, .stage__case):is(:hover, :focus-visible) .game-case[data-platinum] .game-case__shell::after { background-position: 0% 0; opacity: 1; }
+  :is(.library__wall .library__item, .game-feature):is(:hover, :focus-visible) .game-case__shell {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26), inset 0 -2px 3px rgba(0, 0, 0, 0.2), 0 1px 1px rgba(0, 0, 0, 0.25), 0 22px 30px -14px rgba(0, 0, 0, 0.68);
+  }
+  :is(.library__wall .library__item, .game-feature):is(:hover, :focus-visible) .game-case[data-platinum] .game-case__shell {
+    box-shadow: inset 0 0 0 1.5px rgba(240, 246, 255, 0.95), inset 0 -2px 4px rgba(0, 0, 0, 0.22), 0 0 0 1.5px rgba(186, 210, 248, 0.85), 0 0 26px -2px rgba(158, 196, 255, 0.58), 0 22px 30px -14px rgba(0, 0, 0, 0.68);
+  }
+}
+.game-case__insert { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; contain: layout paint; border-radius: var(--radius-xs); background: linear-gradient(160deg, #1d212b, #14171f); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+/* The band printed across the insert: the platform at the left, the status at the right end, nothing over the art. */
+.game-case__band { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: var(--band-h); display: flex; align-items: center; gap: 1.8cqw; padding: 0 4.5cqw;
+  background: var(--case-band); color: var(--case-band-ink); font-family: var(--font-sans); font-size: clamp(8.5px, 6.2cqw, 15px); font-weight: 800; line-height: 1; letter-spacing: 0.03em; white-space: nowrap; }
+.game-case__band .game-platform__icon { flex: none; width: max(7cqw, 9.5px); height: max(7cqw, 9.5px); }
+.game-case__platform { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.game-case__status { display: inline-flex; align-items: center; gap: 2.5px; flex: none; margin-left: auto; padding: 0 max(2.6cqw, 4px); border-radius: 999px; font-size: clamp(8.5px, 5.4cqw, 13px); font-weight: 700; line-height: 1.5; letter-spacing: 0.02em;
+  color: #fff; background: rgba(20, 22, 27, 0.78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.game-case__status--platinum { display: inline-grid; place-items: center; padding: 0; width: max(10.5cqw, 17px); height: max(10.5cqw, 17px); border-radius: 999px; color: #1d2333; background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.7) 44%, transparent 58%), linear-gradient(135deg, #eef1f6, #c4cad6 48%, #e9ecf2 70%, #b5bccb); box-shadow: none; }
+.game-case__cup { width: 64%; height: 64%; flex: none; }
+.game-case[data-tone="nintendo"] .game-case__status:not(.game-case__status--platinum) { background: rgba(0, 0, 0, 0.4); }
+.game-case[data-tone="pc"] .game-case__status:not(.game-case__status--platinum) { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
+.game-case[data-tone="playstation"] .game-case__status:not(.game-case__status--platinum) { background: #10131a; box-shadow: none; }
+.game-case[data-tone="playstation"] .game-case__status--platinum { box-shadow: inset 0 0 0 1px rgba(16, 19, 26, 0.22); }
+/* Phone-size cases: a tighter band, so "Switch 2" and the status both fit whole. */
+@container (max-width: 112px) {
+  .game-case__band { gap: 2px; padding: 0 4px 0 5px; letter-spacing: 0; }
+  .game-case__status { padding: 0 3px; font-size: 0.94em; letter-spacing: 0; }
+  .game-case__status--platinum { padding: 0; width: 14px; height: 14px; }
+}
+.game-case__art { position: absolute; left: 0; right: 0; top: var(--band-h); bottom: 0; display: block; }
+.game-case__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: no-preference) { .game-case__art img { transition: opacity 0.28s ease; } }
+.game-case__art[data-fit="contain"] img { object-fit: contain; }
+/*
+ * A framed picture (a printed front's cover, or a whole square picture): its window fills the case when the shapes
+ * differ by up to about a tenth, trimming at most 6% off each side; beyond that it stays whole and the gaps show the
+ * same window enlarged and blurred, as on the wide fallback. Bars of the plain dark insert read as a missing picture.
+ */
+.game-case__art--framed { container-type: size; overflow: hidden; background: #15171c; }
+.game-case__window {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; aspect-ratio: var(--frame-aspect);
+  width: min(max(100cqw, calc(100cqh * var(--frame-aspect))), 112cqw, calc(112cqh * var(--frame-aspect)));
+}
+.game-case__window--ground { width: calc(max(100cqw, calc(100cqh * var(--frame-aspect))) * 1.16); filter: blur(12px) saturate(1.15) brightness(0.72); }
+.game-case__window img {
+  position: absolute; left: var(--frame-left); top: var(--frame-top); width: var(--frame-width); height: auto; max-width: none;
+}
+.game-case__insert:has(.game-case__art[data-printed-switch-mark]) .case-mark--switch { display: none; }
+/* The owner's crop per cover: keep the edge its title is printed on (2026-11-24). */
+.game-case__art[data-position="top"] img { object-position: 50% 0; }
+.game-case__art[data-position="bottom"] img { object-position: 50% 100%; }
+/* No upright art: the wide cover fills the window, cropped around its middle; the name only when there is no cover. */
+.game-case__art--wide { display: flex; align-items: center; justify-content: center; overflow: hidden; background: #15171c; }
+/* The wide cover whole across the window's width, feathered softly into the blurred backdrop (3甲, 2026-12-06). */
+.game-case__art--wide img:not(.game-case__backdrop) { position: relative; z-index: 1; height: auto; object-fit: contain; box-shadow: 0 0 24px 8px rgba(10, 12, 18, 0.42);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); }
+.game-case__art--wide .game-case__backdrop { position: absolute; z-index: 0; inset: -8%; width: 116%; height: 116%; object-fit: cover; box-shadow: none;
+  filter: blur(12px) saturate(1.15) brightness(0.72); }
+.game-case__wide-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0 10%;
+  color: #fff; font-family: var(--font-hand); font-size: clamp(10px, 8cqw, 18px); line-height: 1.3; text-align: center; }
+.game-case__time { position: absolute; z-index: 2; left: 4cqw; bottom: 4cqw; display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62); color: #fff; font-size: clamp(9.5px, 6.4cqw, 14px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.game-case__time svg { flex: none; width: 1em; height: 1em; }
+.game-case[data-tone="nintendo"] { --case-shell: #c8323c; --case-band: #d03440; --case-band-ink: #fff; }
+.game-case[data-tone="playstation"] { --case-shell: #2f62a6; --case-band: #f6f7f9; --case-band-ink: #10131a; }
+.game-case[data-tone="pc"] { --case-shell: #212a3a; --case-band: #1b2838; --case-band-ink: #e9eef5; }
+.game-case[data-tone="pc"] .game-case__band { background: linear-gradient(180deg, #253b56 0%, #172638 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.42); }
+:root[data-theme="dark"] .game-case[data-tone="pc"] { --case-shell: #353f52; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .game-case[data-tone="pc"] { --case-shell: #353f52; } }
+
+/*
+ * Printed like the real cases (the owner's request, 2026-11-24). Rims, bands and marks are measured from the owner's
+ * photos of a PS5, a PS4, a Switch 2 and a Switch case, as shares of the case's width: no rim on the spine side (the
+ * sleeve runs to the left edge on all four), thinner rims elsewhere, tighter corners. Colours are sampled from the
+ * same photos. The marks themselves are drawn in game-case-marks.tsx.
+ */
+.game-case[data-look] .game-case__shell { padding: var(--rim-top) var(--rim-right) var(--rim-bottom) 0; border-radius: max(1.6cqw, 3px); }
+.game-case[data-look] .game-case__shell::before { display: none; }
+.game-case[data-look] .game-case__insert { border-radius: max(1.6cqw, 3px) 1px 1px max(1.6cqw, 3px); }
+.game-case[data-look="ps5"], .game-case[data-look="ps"] { --rim-top: 3.31cqw; --rim-right: 2.28cqw; --rim-bottom: 3.31cqw; --band-h: 13.04cqw; --case-shell: #2d6fe8; --case-band: #fff; --case-band-ink: #10131a; }
+.game-case[data-look="ps4"] { --rim-top: 3.2cqw; --rim-right: 2.74cqw; --rim-bottom: 2.51cqw; --band-h: 13.24cqw; --case-shell: #1a8fe3; --case-band: #0273bc; --case-band-ink: #fff; }
+.game-case[data-look="switch2"] { --rim-top: 4.1cqw; --rim-right: 4.71cqw; --rim-bottom: 4.1cqw; --band-h: 19.88cqw; --case-shell: #d82b2e; --case-band: #e40011; --case-band-ink: #fff; }
+/* Switch: a clear, light grey shell and no band; the art runs up to the top edge under the red tile. */
+.game-case[data-look="switch"] { --rim-top: 4.07cqw; --rim-right: 4.68cqw; --rim-bottom: 4.07cqw; --band-h: 0px; --case-shell: #d9dbdc; }
+.game-case[data-look="switch"] .game-case__shell { background: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 45%), var(--case-shell); }
+/* PS4's band ends on a thin white rule, about 0.45% of the case's width as on the real case (2026-11-25: a fixed
+ * 2px rule with a dark line over it was three times too thick on a wall case and read as a gap above the art). */
+.game-case[data-look="ps4"] .game-case__band { box-shadow: inset 0 calc(-1 * max(1px, 0.45cqw)) 0 #fff; }
+.game-case__band--printed { gap: 0; padding: 0; }
+.game-case[data-look="switch2"] .game-case__band--printed { justify-content: center; }
+.case-mark { display: block; flex: none; height: auto; overflow: visible; }
+.case-mark--ps { width: 40.99cqw; margin-left: 3.73cqw; }
+.game-case[data-look="ps4"] .case-mark--ps { width: 40.8cqw; margin-left: 3.65cqw; }
+.case-mark--ps-only { width: 11.8cqw; }
+.case-mark--switch2 { width: 14.55cqw; }
+.case-mark--switch { position: absolute; z-index: 2; left: 0; top: 0; width: 21.18cqw; }
+.game-case__band--printed .game-case__status { position: absolute; right: 4.5cqw; top: 50%; transform: translateY(-50%); }
+/*
+ * 3DS (the owner's request, 2026-11-25), measured on five Japanese retail renders: a case 1.091 wide for 1 tall, a clear shell 2.75% of
+ * the height at the top and 2.9% at the bottom, none on the spine side; square art, then a white band from 86.5% to
+ * 96.85% of the width, then shell. The logo runs from 73.6% up to 24.4% of the case's height, 89.3% to 94.65% across
+ * (its own 132 : 15.6 shape). In cqw of the case: the height is 91.66cqw.
+ */
+.game-case[data-look="3ds"] { --rim-top: 2.52cqw; --rim-right: 3.15cqw; --rim-bottom: 2.66cqw; --band-h: 0px; --band-3ds: 10.35cqw; --case-shell: #e3e5e7; }
+.game-case[data-look="3ds"] .game-case__shell { background: linear-gradient(160deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 45%), var(--case-shell); }
+.game-case[data-look="3ds"] .game-case__art { right: var(--band-3ds); }
+.case-band-3ds { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: var(--band-3ds); background: #fff; box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.12); }
+/* Placed from the insert's top (the case's top rim above it), then turned to read bottom to top. */
+.case-mark--3ds { position: absolute; left: 2.8cqw; top: calc(67.44cqw - var(--rim-top)); width: 45.07cqw; height: 5.33cqw; transform-origin: 0 0; transform: rotate(-90deg); }
+.game-case[data-look="3ds"] .game-case__corner { right: calc(var(--band-3ds) + 2.4cqw); top: 2.4cqw; }
+.game-case[data-look="3ds"] .game-case__status:not(.game-case__status--platinum) { background: rgba(20, 22, 27, 0.78); }
+.game-case__corner { position: absolute; z-index: 2; right: 3.5cqw; top: 3.5cqw; display: flex; }
+.game-case__corner .game-case__status { margin: 0; }
+.game-case[data-look="switch"] .game-case__status:not(.game-case__status--platinum) { background: rgba(20, 22, 27, 0.78); }
