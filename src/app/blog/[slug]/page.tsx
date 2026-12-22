@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import { TocList } from "@/components/blocks";
 import { PostPager } from "@/components/post-pager";
@@ -15,7 +16,7 @@ type Props = { params: Promise<{ slug: string }> };
 const route = detailRoute("post", "文章");
 export const generateMetadata = route.generateMetadata;
 
-export default async function PostPage(props: Props) {
+async function PostPage(props: Props) {
   const detail = await route.load(props);
   const { item, document } = detail;
   const toc = document?.toc ?? [];
@@ -49,3 +50,5 @@ export default async function PostPage(props: Props) {
     </div>
   );
 }
+
+export default versionedPage(PostPage);

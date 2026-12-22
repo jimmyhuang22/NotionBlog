@@ -48,6 +48,7 @@ test("course page headers and breadcrumbs render nullable DTOs without guessing 
   for (const code of [null, "REAL42"]) {
     const item = course(code);
     const { default: CoursePage } = view("src/app/study/[course]/page.tsx", {
+      "@/lib/versioned-page": { versionedPage: (page: unknown) => page },
       react: { ...React, Suspense: () => null },
       "next/navigation": { notFound: () => assert.fail("Qualified course must remain available") },
       "@/components/cover-image": { CoverImage: () => null },

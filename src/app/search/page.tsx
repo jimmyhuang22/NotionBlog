@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { SearchForm } from "@/components/search-form";
@@ -21,7 +22,7 @@ const PAGE_SIZE = 12;
 
 type Props = { searchParams: Promise<{ q?: string | string[]; kind?: string | string[] }> };
 
-export default async function SearchPage({ searchParams }: Props) {
+async function SearchPage({ searchParams }: Props) {
   const params = await searchParams;
   const typed = typeof params.q === "string" ? params.q.trim() : "";
   const query = readQuery(params.q);
@@ -66,3 +67,5 @@ export default async function SearchPage({ searchParams }: Props) {
     </div>
   );
 }
+
+export default versionedPage(SearchPage);

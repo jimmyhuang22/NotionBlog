@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import { Suspense } from "react";
 import { AboutDialog } from "@/components/about-dialog";
 import { DirectoryRetry } from "@/components/directory-retry";
@@ -29,7 +30,7 @@ async function AboutEntry({ timeZone }: { timeZone: string }) {
   return await isAboutAvailable() ? <AboutDialog timeZone={timeZone} avatar={site.profile.avatar} name={site.profile.name ?? site.siteName} /> : null;
 }
 
-export default async function HomePage() {
+async function HomePage() {
   await alwaysFresh();
   const site = getSiteConfig();
   return (
@@ -45,3 +46,5 @@ export default async function HomePage() {
     </>
   );
 }
+
+export default versionedPage(HomePage);

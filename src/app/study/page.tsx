@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getStudyProjects } from "@/lib/content/study";
@@ -6,7 +7,7 @@ import { alwaysFresh } from "@/lib/page-freshness";
 
 export const metadata: Metadata = { title: "学习" };
 
-export default async function StudyPage() {
+async function StudyPage() {
   // Rendered per request (public cache review, 2026-10-21): its data still comes from the shared cache, but a
   // notice about a failed read must never be kept as the page.
   await alwaysFresh();
@@ -21,3 +22,5 @@ export default async function StudyPage() {
     </Link>)}</div> : <div className="state"><p>还没有学习项目。</p></div>}
   </div>;
 }
+
+export default versionedPage(StudyPage);

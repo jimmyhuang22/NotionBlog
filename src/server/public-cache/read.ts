@@ -14,6 +14,7 @@ export interface PublicCachePorts {
   stamp(): Promise<PublicCacheStamp>;
   read<T>(key: string, tags: string[], load: () => Promise<T>): Promise<T>;
   now?: () => number;
+  accepted?(stamp: string): void;
 }
 export interface ProjectionAdmission<T> {
   /** Change this marker when changing which results may be stored. */
@@ -57,8 +58,10 @@ export async function readPublicProjection<T>(scope: PublicCacheScope, operation
   const now = ports.now ?? Date.now;
   for (let attempt = 1; ; attempt++) {
     checkContentReadBudget(); // A retry shares the caller's existing deadline and cancellation.
+    let candidate: string | undefined;
     try {
       const first = validatePublicCacheStamp(await ports.stamp()), window = publicCacheWindow(now());
+      candidate = first.stamp;
       const key = publicCacheKey([namespace, scope, operation, args, first.stamp, window.bucket,
         ...(admission ? [{ admission: admission.policy }] : [])]);
       const entry = await ports.read(key, publicCacheTags(scope), async () => {
@@ -78,12 +81,14 @@ export async function readPublicProjection<T>(scope: PublicCacheScope, operation
       if (now() >= entry.expiresAt) throw new ProjectionChanged();
       if (admission && !admission.accepts(entry.value))
         throw new ContentServiceError("CONTENT_UNAVAILABLE", "Public projection cache result violates its admission policy.");
+      ports.accepted?.(entry.stamp);
       return structuredClone(entry.value);
     } catch (error) {
       const control = controlResult(error);
       // Preserve large valid documents without storing them or weakening generation checks.
       if (control?.kind === "oversize" || control?.kind === "not-stored") {
         checkContentReadBudget();
+        if (candidate !== undefined) ports.accepted?.(candidate);
         return structuredClone(control.value) as T;
       }
       if (control?.kind !== "changed" || attempt >= MAX_ATTEMPTS) throw error;
