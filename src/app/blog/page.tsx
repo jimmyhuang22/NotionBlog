@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -18,7 +19,7 @@ function readTag(value: string | string[] | undefined): string | null {
   return value.length > 0 && value.length <= 256 && value.trim() === value && !/[\u0000-\u001f\u007f]/u.test(value) ? value : null;
 }
 
-export default async function BlogPage({ searchParams }: Props) {
+async function BlogPage({ searchParams }: Props) {
   // The section stays invisible until posts are switched on.
   if (!isEnabledContentKind("post")) notFound();
   const tag = readTag((await searchParams).tag);
@@ -39,3 +40,5 @@ export default async function BlogPage({ searchParams }: Props) {
     </div>
   );
 }
+
+export default versionedPage(BlogPage);

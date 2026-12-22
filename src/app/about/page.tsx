@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "关于" };
  * One page the owner maintains in the content source. The picture, name, bio and social links
  * above it come from the site configuration, as on the home page.
  */
-export default async function AboutPage() {
+async function AboutPage() {
   // Rendered per request (public cache review, 2026-10-21): its data still comes from the shared cache, but a
   // notice about a failed read must never be kept as the page.
   await alwaysFresh();
@@ -41,3 +42,5 @@ export default async function AboutPage() {
     </div>
   );
 }
+
+export default versionedPage(AboutPage);

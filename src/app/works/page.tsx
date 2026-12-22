@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -27,7 +28,7 @@ type Props = { searchParams: Promise<{ platform?: string | string[]; year?: stri
  * title, the order moves to the end of the year row. Anything else in the address falls back to the default.
  * It exists only while the social source is switched on; demo works require the explicit mock setting.
  */
-export default async function WorksPage({ searchParams }: Props) {
+async function WorksPage({ searchParams }: Props) {
   if (!isSocialWorksEnabled()) notFound();
   const requested = await searchParams;
   const section = worksPlatforms.find(entry => entry.value === requested.platform) ?? worksPlatforms[0]!;
@@ -66,3 +67,5 @@ export default async function WorksPage({ searchParams }: Props) {
     </div>
   );
 }
+
+export default versionedPage(WorksPage);

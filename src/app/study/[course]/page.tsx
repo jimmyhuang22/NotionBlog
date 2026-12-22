@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -50,7 +51,7 @@ function introBlocks(blocks: ContentBlock[], coverId: string | undefined): Conte
   });
 }
 
-export default async function CoursePage({ params }: Props) {
+async function CoursePage({ params }: Props) {
   await alwaysFresh();
   const { course } = await params;
   const detail = await getCourse(course);
@@ -75,3 +76,5 @@ export default async function CoursePage({ params }: Props) {
     <Suspense fallback={<div className="state" role="status"><p>正在加载课程目录…</p></div>}><Materials course={course} quickLinks={links.map(link => link.href)} /></Suspense>
   </div>;
 }
+
+export default versionedPage(CoursePage);

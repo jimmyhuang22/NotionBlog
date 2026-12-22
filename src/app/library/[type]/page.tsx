@@ -1,3 +1,4 @@
+import { versionedPage } from "@/lib/versioned-page";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: librarySections[(await params).type]?.label ?? "作品" };
 }
 
-export default async function LibraryPage({ params, searchParams }: Props) {
+async function LibraryPage({ params, searchParams }: Props) {
   const { type } = await params;
   const section = librarySections[type];
   // A section stays invisible until its content kind is switched on.
@@ -139,3 +140,5 @@ export default async function LibraryPage({ params, searchParams }: Props) {
     </div>
   );
 }
+
+export default versionedPage(LibraryPage);
