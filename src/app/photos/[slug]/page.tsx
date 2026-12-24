@@ -1,5 +1,8 @@
+import "../album.css";
 import { versionedPage } from "@/lib/versioned-page";
-import Link from "next/link";
+import { albumWall } from "@/components/album-layout";
+import { AlbumPager, AlbumReturn } from "@/components/album-pager";
+import { PhotoWall } from "@/components/album-photo";
 import { RichDocumentBody } from "@/components/rich-document";
 import { detailRoute } from "@/lib/detail-route";
 import { albumMeta } from "@/lib/album";
@@ -15,20 +18,22 @@ export const generateMetadata = route.generateMetadata;
 
 async function AlbumPage(props: Props) {
   const detail = await route.load(props);
-  const { item, document } = detail;
+  const { item, document, adjacent } = detail;
+  const wall = albumWall(document);
   return (
     <div className="wrap">
-      <nav className="crumbs" aria-label="面包屑">
-        <Link href="/photos">相册</Link><span aria-hidden="true">›</span><span aria-current="page">{item.title}</span>
+      <nav className="crumbs album-crumbs" aria-label="面包屑">
+        <AlbumReturn>相册</AlbumReturn><span aria-hidden="true">›</span><span aria-current="page">{item.title}</span>
       </nav>
       <header className="album-head">
         <h1>{item.title}</h1>
         <p>{albumMeta(item, getSiteConfig().timeZone)}</p>
         {item.summary ? <p className="album-head__summary">{item.summary}</p> : null}
       </header>
-      <div className="album">
-        <RichDocumentBody document={document} emptyText="这个相册还没有照片。" imagePreviewWidth={400} />
+      <div className="album-body">
+        <RichDocumentBody document={document} emptyText="这个相册还没有照片。" viewer="album" renderPhotos={photos => <PhotoWall photos={wall(photos)} />} />
       </div>
+      <AlbumPager key={item.id} id={item.id} adjacent={adjacent} />
     </div>
   );
 }
