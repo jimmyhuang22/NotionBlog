@@ -123,12 +123,15 @@ export function SectionWaiting({ path, heading }: { path: string; heading?: Reac
   if (path === "/photos") return (
     <div className="wrap page-loading" role="status" aria-label={label}>
       <header className="page-head">{head}</header>
-      <div className="album-grid" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="album-card">
-            <span className="cover-slot"><span className="album-card__cover album-card__cover--empty cover--empty cover--waiting" /></span>
-            <span className="album-card__title"><span className="skeleton skeleton--text" style={{ width: "58%" }} /></span>
-            <span className="album-card__meta"><span className="skeleton skeleton--text" style={{ width: "34%" }} /></span>
+      {/* Both sets of names: album.css draws the list, but coming from another section it may not be here yet. */}
+      <div className="album-grid album-list" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, index) => (
+          <div key={index} className="album-card album-list__card">
+            <span className="cover-slot"><span className="album-card__cover album-card__cover--empty cover--empty cover--waiting album-cover album-cover--waiting" /></span>
+            <span className="album-list__body">
+              <span className="album-card__title album-list__title"><span className="skeleton skeleton--text" style={{ width: "58%" }} /></span>
+              <span className="album-card__meta album-list__meta"><span className="skeleton skeleton--text" style={{ width: "34%" }} /></span>
+            </span>
           </div>
         ))}
       </div>

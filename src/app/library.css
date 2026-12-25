@@ -382,7 +382,7 @@
   .book-detail-page { margin-top: -22px; }
 }
 
-/* Albums */
+/* Albums: the list, the photo wall and the pager are in photos/album.css. The card here is what the loading shapes use until that file is in. */
 .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 28px 18px; }
 .album-card { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
 .album-card__cover { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow); object-fit: cover; }
@@ -392,24 +392,6 @@
 .album-head h1 { margin: 0; font-family: var(--font-hand); font-size: clamp(29px, 3.7vw, 42px); font-weight: 400; line-height: 1.2; }
 .album-head p { margin: 6px 0 0; font-size: var(--text-base); color: var(--muted); }
 .album-head .album-head__summary { margin-top: 14px; max-width: 640px; font-size: var(--text-body); color: var(--ink); }
-/* Consecutive photos flow into a grid; text, headings and the author's own columns span the full width. */
-.album .prose { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
-.album .prose > * { grid-column: 1 / -1; margin: 0; }
-/* Photos placed on their own take the same two columns as the author's column blocks, so one album has one photo size (S15-4). */
-@media (min-width: 640px) { .album .prose { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; } }
-.album .prose > .figure { grid-column: auto; }
-/*
- * An album laid out in Notion columns: each column keeps its own order, but the pictures line up in rows across
- * the columns, so a two-line caption no longer pushes one column down (W-04). Each column is a subgrid over shared
- * rows; unused rows are empty and take no space. Narrow screens keep the columns stacked.
- */
-@media (min-width: 600px) {
-  .album .columns:has(> .columns__col > .figure) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: repeat(120, auto); gap: 0 28px; }
-  .album .columns:has(> .columns__col > .figure) > .columns__col { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; }
-}
-.album .prose > .figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.album .columns .figure img { width: 100%; }
-/* Phones keep one photo to a row, loose or in columns, at the full width (owner 2026-10-31, after S15-4). */
 
 /* Blog */
 .posts__filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px !important; font-size: var(--text-sm) !important; }

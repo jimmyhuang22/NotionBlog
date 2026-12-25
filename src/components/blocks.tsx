@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { Fragment, type ComponentType, type ReactNode } from "react";
 import type { ContentBlock, ContentDocument, TableOfContentsEntry } from "../../contracts/content.ts";
 import { columnGrowth } from "../lib/columns.ts";
 import { headingShift, headingTag } from "../lib/headings.ts";
@@ -14,6 +14,13 @@ import { bookmarkLabel } from "../lib/bookmark.ts";
 type Toc = TableOfContentsEntry[];
 type CodeBlock = Extract<ContentBlock, { type: "code" }>;
 type EquationBlock = Extract<ContentBlock, { type: "equation" }>;
+type ImageBlock = Extract<ContentBlock, { type: "image" }>;
+
+/**
+ * Draws neighbouring images as one group (an album's photo wall) in place of a figure each. Server-rendered bodies
+ * only: a function cannot be handed to a client component. Left out, every image is its own figure.
+ */
+export type RenderPhotos = (photos: ImageBlock[]) => ReactNode;
 
 /** Optional richer renderers for code and formulas; without them both show as plain text. */
 export interface BlockExtensions {
@@ -68,7 +75,7 @@ function TocList({ toc }: { toc: Toc }) {
   );
 }
 
-function Block({ block, toc, shift, extensions, imagePreviewWidth }: { block: ContentBlock; toc: Toc; shift: number; extensions?: BlockExtensions; imagePreviewWidth?: 400 | 800 }) {
+function Block({ block, toc, shift, extensions, imagePreviewWidth, renderPhotos }: { block: ContentBlock; toc: Toc; shift: number; extensions?: BlockExtensions; imagePreviewWidth?: 400 | 800; renderPhotos?: RenderPhotos }) {
   switch (block.type) {
     case "paragraph":
       // An empty Notion paragraph is deliberate vertical space.
@@ -87,7 +94,7 @@ function Block({ block, toc, shift, extensions, imagePreviewWidth }: { block: Co
               {item.checked !== null ? <input type="checkbox" checked={item.checked} disabled readOnly aria-label={item.checked ? "已完成" : "未完成"} /> : null}
               <div className="list__body">
                 <span className={item.checked ? "list__done" : undefined}><RichText runs={item.text} Equation={extensions?.InlineEquation} /></span>
-                {item.children.length ? <Blocks blocks={item.children} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} /> : null}
+                {item.children.length ? <Blocks blocks={item.children} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} renderPhotos={renderPhotos} /> : null}
               </div>
             </li>
           ))}
@@ -102,7 +109,7 @@ function Block({ block, toc, shift, extensions, imagePreviewWidth }: { block: Co
           {block.icon ? <span className="callout__icon" aria-hidden="true">{block.icon}</span> : null}
           <div className="callout__body">
             {plainText(block.text) ? <p><RichText runs={block.text} Equation={extensions?.InlineEquation} /></p> : null}
-            {block.children.length ? <Blocks blocks={block.children} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} /> : null}
+            {block.children.length ? <Blocks blocks={block.children} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} renderPhotos={renderPhotos} /> : null}
           </div>
         </aside>
       );
@@ -110,7 +117,7 @@ function Block({ block, toc, shift, extensions, imagePreviewWidth }: { block: Co
       return (
         <details className="toggle">
           <summary>{foldSummary(block.id, plainText(block.title)) ?? <RichText runs={block.title} Equation={extensions?.InlineEquation} />}</summary>
-          <div className="toggle__body">{block.children.length ? <Blocks blocks={block.children} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} /> : <p className="prose__muted">这个折叠块没有内容。</p>}</div>
+          <div className="toggle__body">{block.children.length ? <Blocks blocks={block.children} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} renderPhotos={renderPhotos} /> : <p className="prose__muted">这个折叠块没有内容。</p>}</div>
         </details>
       );
     case "code":
@@ -149,7 +156,7 @@ function Block({ block, toc, shift, extensions, imagePreviewWidth }: { block: Co
       return (
         <div className="columns">
           {block.columns.map((column, index) => (
-            <div key={index} className="columns__col" style={{ flexGrow: growth[index] }}><Blocks blocks={column.blocks} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} /></div>
+            <div key={index} className="columns__col" style={{ flexGrow: growth[index] }}><Blocks blocks={column.blocks} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} renderPhotos={renderPhotos} /></div>
           ))}
         </div>
       );
@@ -177,22 +184,51 @@ function Block({ block, toc, shift, extensions, imagePreviewWidth }: { block: Co
   }
 }
 
-export function Blocks({ blocks, toc, shift, extensions, imagePreviewWidth }: { blocks: ContentBlock[]; toc: Toc; shift: number; extensions?: BlockExtensions; imagePreviewWidth?: 400 | 800 }) {
-  return <>{blocks.map(block => <Block key={block.id} block={block} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} />)}</>;
+/** The images of a block that holds nothing else: an image, or columns of images only (empty paragraphs aside). Null for any other block. */
+function onlyPhotos(block: ContentBlock): ImageBlock[] | null {
+  if (block.type === "image") return [block];
+  if (block.type !== "columns") return null;
+  const photos: ImageBlock[] = [];
+  for (const inner of block.columns.flatMap(column => column.blocks)) {
+    if (inner.type === "paragraph" && !plainText(inner.text)) continue;
+    const found = onlyPhotos(inner);
+    if (!found) return null;
+    photos.push(...found);
+  }
+  return photos.length ? photos : null;
+}
+
+export function Blocks({ blocks, toc, shift, extensions, imagePreviewWidth, renderPhotos }: { blocks: ContentBlock[]; toc: Toc; shift: number; extensions?: BlockExtensions; imagePreviewWidth?: 400 | 800; renderPhotos?: RenderPhotos }) {
+  const one = (block: ContentBlock) => <Block key={block.id} block={block} toc={toc} shift={shift} extensions={extensions} imagePreviewWidth={imagePreviewWidth} renderPhotos={renderPhotos} />;
+  if (!renderPhotos) return <>{blocks.map(one)}</>;
+  const parts: ReactNode[] = [];
+  let group: ImageBlock[] = [];
+  const close = () => {
+    if (group.length) parts.push(<Fragment key={`photos ${group[0]!.id}`}>{renderPhotos(group)}</Fragment>);
+    group = [];
+  };
+  for (const block of blocks) {
+    const photos = onlyPhotos(block);
+    if (photos) group.push(...photos);
+    else { close(); parts.push(one(block)); }
+  }
+  close();
+  return <>{parts}</>;
 }
 
 /**
  * null document = body not loaded; empty blocks = known to be empty; partial = say so even if every block rendered.
  * topHeading is the level of the body's shallowest heading: one below the heading that introduces the body.
+ * renderPhotos and viewer="album" belong to albums; without them a body and its viewer are as everywhere else.
  */
-export function DocumentBody({ document, emptyText = "这一页没有正文。", extensions, topHeading = 2, imagePreviewWidth }: {
-  document: ContentDocument | null; emptyText?: string; extensions?: BlockExtensions; topHeading?: number; imagePreviewWidth?: 400 | 800;
+export function DocumentBody({ document, emptyText = "这一页没有正文。", extensions, topHeading = 2, imagePreviewWidth, renderPhotos, viewer }: {
+  document: ContentDocument | null; emptyText?: string; extensions?: BlockExtensions; topHeading?: number; imagePreviewWidth?: 400 | 800; renderPhotos?: RenderPhotos; viewer?: "album";
 }) {
   if (!document) return <div className="state"><p>正文暂时没有加载，稍后刷新再试。</p></div>;
   return (
-    <LightboxProvider className="prose">
+    <LightboxProvider className="prose" viewer={viewer}>
       {document.completeness === "partial" ? <p className="notice" role="note">这一页有部分内容暂时无法显示，其余内容完整。</p> : null}
-      {document.blocks.length ? <Blocks blocks={document.blocks} toc={document.toc} shift={headingShift(document.toc, topHeading)} extensions={extensions} imagePreviewWidth={imagePreviewWidth} /> : <p className="prose__muted">{emptyText}</p>}
+      {document.blocks.length ? <Blocks blocks={document.blocks} toc={document.toc} shift={headingShift(document.toc, topHeading)} extensions={extensions} imagePreviewWidth={imagePreviewWidth} renderPhotos={renderPhotos} /> : <p className="prose__muted">{emptyText}</p>}
     </LightboxProvider>
   );
 }
