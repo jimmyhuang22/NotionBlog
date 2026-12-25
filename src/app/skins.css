@@ -127,8 +127,13 @@
   /* Headings only: the rounded face has one weight (bold), so text set at other weights keeps the system face. */
   --font-round: var(--font-nunito, "Nunito"), "寒蝉全圆体 Bold", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --island-bar: #19c8b9; --island-bar-edge: #11a89b; --island-bar-ink: #3d2a12;
-  --island-bar-button: #fffdf2; --island-bar-button-ink: #0b5f56; --island-bar-button-edge: #0e8f84;
+  --island-bar-button-ink: #0b5f56;
   --island-ledge: #e4d9bd; --island-press: #bdaea0;
+  /* The floating round buttons, day and night in one place: light-dark() follows the color-scheme each island block sets. */
+  --island-float-top: light-dark(#ffffff, #2d3b54); --island-float-face: light-dark(#fffbea, #24314a);
+  --island-float-shade: light-dark(rgb(120 92 40 / 0.46), rgb(6 10 20 / 0.7));
+  --island-bar-float-top: light-dark(#ffffff, #1f9185); --island-bar-float-face: light-dark(#f6fbef, #167a70);
+  --island-bar-float-shade: light-dark(rgb(3 84 76 / 0.7), rgb(2 34 30 / 0.75));
   --island-pick: #ffcc00; --island-pick-edge: #e0b800; --island-pick-ink: #3d2a12;
   --marker: rgba(255, 204, 0, 0.5);
   --viewer-caption: #fffdf2; --viewer-caption-ink: #5b3c1c;
@@ -143,7 +148,7 @@
   --bloom: color-mix(in srgb, var(--accent) 20%, transparent);
   --grain: repeating-linear-gradient(135deg, transparent 0 22px, rgba(255, 255, 255, 0.028) 22px 44px);
   --island-bar: #0f6159; --island-bar-edge: #0a4741; --island-bar-ink: #ffffff;
-  --island-bar-button: #167a70; --island-bar-button-ink: #e9fffb; --island-bar-button-edge: #0a4741;
+  --island-bar-button-ink: #e9fffb;
   --island-ledge: #131b28; --island-press: #131b28;
   --island-pick-edge: #c9a200;
   --marker: rgba(255, 204, 0, 0.32);
@@ -160,7 +165,7 @@
     --bloom: color-mix(in srgb, var(--accent) 20%, transparent);
     --grain: repeating-linear-gradient(135deg, transparent 0 22px, rgba(255, 255, 255, 0.028) 22px 44px);
     --island-bar: #0f6159; --island-bar-edge: #0a4741; --island-bar-ink: #ffffff;
-    --island-bar-button: #167a70; --island-bar-button-ink: #e9fffb; --island-bar-button-edge: #0a4741;
+    --island-bar-button-ink: #e9fffb;
     --island-ledge: #131b28; --island-press: #131b28;
     --island-pick-edge: #c9a200;
     --marker: rgba(255, 204, 0, 0.32);
@@ -176,24 +181,33 @@
 /* The app bar: mint by day, deep teal by night, sitting on a solid ledge. */
 [data-skin="island"] .site-header { background: var(--island-bar); box-shadow: 0 4px 0 var(--island-bar-edge); border-bottom: 0; }
 [data-skin="island"] .site-header :is(.site-header__brand, .site-nav__list > li > a, .site-nav__more > button) { color: var(--island-bar-ink); }
-[data-skin="island"] .site-header .icon-button { background: var(--island-bar-button); color: var(--island-bar-button-ink); border: 2px solid var(--island-bar-button); box-shadow: 0 4px 0 var(--island-bar-button-edge); }
+[data-skin="island"] .site-header .icon-button { color: var(--island-bar-button-ink); }
 /* A focus ring on the bar is drawn in the bar's ink: the accent is too faint on the daytime mint (2.8:1, under 3:1). */
 [data-skin="island"] .site-header :is(.site-header__brand, .site-nav__list > li > a, .site-nav__more > button, .icon-button):focus-visible { outline-color: var(--island-bar-ink); }
 /*
- * The bar's chunky white buttons need air between them, as Y2K's do (F50, 2026-10-28): 8 on desktop, 6 on phones.
- * The 2 that 320–360 once had left their ledges touching; the owner chose on 2026-10-29 to keep 6 all the way
- * down. Below 330 three 40 buttons with 6 between no longer fit beside the name, so there they shrink to 36
- * square (icon, ledge and press unchanged) and the name and the tools keep one row at 320.
+ * The bar's round buttons need air between them, as Y2K's do (F50, 2026-10-28): 8 on desktop, 6 on phones, kept
+ * all the way down (the owner's choice, 2026-10-29). Below 330 three 40 buttons with 6 between no longer fit beside
+ * the name, so there they shrink to 36 and the name and the tools keep one row at 320.
+ * Height follows width, or the 40 wide phone buttons would be upright ovals (2026-12-26); on phones a clear
+ * ::after gives back the touch area that takes away.
  */
 [data-skin="island"] .site-header__tools { gap: 8px; }
 @media (max-width: 540px) { [data-skin="island"] .site-header__tools { gap: 6px; } }
-@media (max-width: 329px) { [data-skin="island"] .site-header__tools .icon-button { width: 36px; height: 36px; } }
+[data-skin="island"] .site-header__tools .icon-button { height: auto; aspect-ratio: 1; }
+@media (max-width: 540px) {
+  [data-skin="island"] .site-header__tools .icon-button { position: relative; }
+  [data-skin="island"] .site-header__tools .icon-button::after { content: ""; position: absolute; inset: -2px -3px; }
+}
+@media (max-width: 329px) {
+  [data-skin="island"] .site-header__tools .icon-button { width: 36px; }
+  [data-skin="island"] .site-header__tools .icon-button::after { inset: -4px -3px; }
+}
 /* The current section is picked out like a selection on the island phone: a yellow pill on a ledge. */
 /* Round on every section, not only the current one: the yellow fades out of the section just left, and with square corners it showed as a box behind the word (2026-11-13). */
 [data-skin="island"] :is(.site-nav__list > li > a, .site-nav__more > button) { border-radius: 999px; }
 [data-skin="island"] :is(.site-nav__list > li > a[aria-current="page"], .site-nav__more > button.is-current) { background: var(--island-pick); color: var(--island-pick-ink); border-radius: 999px; font-weight: 800; box-shadow: 0 3px 0 var(--island-pick-edge); }
 [data-skin="island"] .site-nav__menu a[aria-current="page"] { color: var(--ink); background: var(--marker); }
-/* Chunky buttons that press down onto their ledge. */
+/* Chunky buttons that press down onto their ledge. The header's and the social buttons float instead; see the end of the island's pressing rules. */
 [data-skin="island"] :is(.pill-button, .icon-button, .socials :is(li > a, .contact > button), .to-top, .page-outline__open) { border: 2px solid var(--rule); box-shadow: 0 4px 0 var(--island-press); }
 [data-skin="island"] :is(.pill-button, .icon-button, .socials :is(li > a, .contact > button), .to-top, .page-outline__open):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--island-press); }
 [data-skin="island"] .tag { border-radius: 999px; font-weight: 700; }
@@ -378,13 +392,27 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-skin="apple"] :is(.pill-button, .icon-button, a.card, .to-top, .page-outline__open):active, [data-skin="apple"] .socials li:nth-child(n) :is(li > a, .contact > button):active { transform: scale(0.97); }
 }
-/* Island: its step-down reaches the social buttons, the yellow pill of the header and the chosen segment. */
-[data-skin="island"] .socials li:nth-child(n) :is(li > a, .contact > button):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--island-press); }
+/* Island: its step-down reaches the yellow pill of the header and the chosen segment. */
 [data-skin="island"] :is(.site-nav__list > li > a[aria-current="page"], .site-nav__more > button.is-current):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--island-pick-edge); }
 [data-skin="island"] .segmented :is(a[aria-current], button[aria-pressed="true"]):active { transform: translateY(3px); background-color: var(--picked); box-shadow: 0 1px 0 var(--island-ledge); }
 @media (prefers-reduced-motion: no-preference) {
   [data-skin="island"] :is(.site-nav__list > li > a, .site-nav__more > button, .segmented :is(a, button)) { transition: background-color 0.22s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
   [data-skin="island"] :is(.site-nav__list > li > a, .site-nav__more > button, .segmented :is(a, button)):active { transition-duration: 0.05s; }
+}
+/*
+ * Island's header and social buttons float (the owner's "B", 2026-12-26): no outline or ledge, only a close soft
+ * shade. The generic chunky rule's sand outline and brown ledge looked muddy on the mint bar and round the small
+ * circles. The social rule ties with that one on weight, so this block has to stay after it.
+ */
+[data-skin="island"] .site-header .site-header__tools .icon-button { border: 0; background: linear-gradient(var(--island-bar-float-top), var(--island-bar-float-face)); box-shadow: 0 3px 5px -3px var(--island-bar-float-shade); }
+[data-skin="island"] .socials :is(li > a, .contact > button) { border: 0; background: linear-gradient(var(--island-float-top), var(--island-float-face)); box-shadow: 0 4px 8px -4px var(--island-float-shade); }
+[data-skin="island"] .site-header .site-header__tools .icon-button:active { transform: translateY(1px); box-shadow: 0 0 1px var(--island-bar-float-shade); }
+[data-skin="island"] .socials li:nth-child(n) :is(li > a, .contact > button):active { transform: translateY(1px); box-shadow: 0 0 1px var(--island-float-shade); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-skin="island"] .site-header .site-header__tools .icon-button:active, [data-skin="island"] .socials li:nth-child(n) :is(li > a, .contact > button):active { transform: translateY(1px) scale(0.96); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-skin="island"] .site-header .site-header__tools .icon-button:hover:not(:active) { transform: translateY(-1px); box-shadow: 0 4px 6px -3px var(--island-bar-float-shade); }
 }
 /* Y2K: a pale blue under rows; a glossy button is pushed in, its highlight moving from the top edge to the bottom and its glow gone. */
 [data-skin="y2k"] :is(.pill-button, .site-nav__list > li > a[aria-current="page"], .site-nav__more > button.is-current, .segmented :is(a[aria-current], button[aria-pressed="true"])):active { transform: none; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.5), inset 0 2px 5px rgba(10, 50, 110, 0.45); }
