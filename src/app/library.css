@@ -567,7 +567,7 @@
 .palette__status p { flex: 1 1 auto; min-width: 0; margin: 4px 0; overflow-wrap: anywhere; }
 .palette__status:has(> p:empty):not(:has(> button)) { display: none; }
 .palette__widen { flex: none; padding: 5px 14px; border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--rule)); border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease; }
-.palette__widen:is(:hover, :focus-visible) { background: var(--accent); color: #fff; border-color: var(--accent); }
+.palette__widen:is(:hover, :focus-visible) { background: var(--accent); color: var(--card); border-color: var(--accent); }
 @media (max-width: 520px), (hover: none) {
   .palette__close kbd, .palette__go { display: none; }
   .palette__close span { display: inline; }

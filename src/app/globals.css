@@ -225,8 +225,9 @@ h1, h2, h3, h4, h5, h6, p { overflow-wrap: anywhere; }
  * Phones (F53, 2026-11-01): below 761 the sections have a row of their own, and measured on the live site with the
  * seven sections (current first or last, light and dark), all of them fit with the last one ending at least 9px from
  * the screen's edge, the same as the first, from 320 in apple, 326 in ink and 328 in the island; y2k from 376 with
- * its narrower padding there (skins.css). The narrowest phones still fold. Measured for seven sections: with more
- * open, measure again. 761–819 keep folding: there the sections share the row with the name (R-03 above).
+ * its narrower padding there (skins.css). The narrowest phones still fold. That holds for up to seven sections;
+ * more of them fold on wider phones too, by the two count rules after these (2026-12-26). 761–819 keep folding:
+ * there the sections share the row with the name (R-03 above).
  */
 @media (max-width: 760px) {
   [data-skin="apple"] .site-nav__wide { display: list-item; }
@@ -239,6 +240,18 @@ h1, h2, h3, h4, h5, h6, p { overflow-wrap: anywhere; }
 @media (min-width: 376px) and (max-width: 760px) {
   [data-skin="y2k"] .site-nav__wide { display: list-item; }
   [data-skin="y2k"] .site-nav__more { display: none; }
+}
+/*
+ * Eight sections or more (2026-12-26): the row's entries are every section plus "更多", so a ninth entry means eight
+ * sections, which fold up to 540, and a tenth means nine, which fold up to 620. Seven or fewer keep the rules above.
+ */
+@media (max-width: 540px) {
+  .site-nav__list:has(> li:nth-child(9)) > .site-nav__wide { display: none; }
+  .site-nav__list:has(> li:nth-child(9)) > .site-nav__more { display: list-item; }
+}
+@media (max-width: 620px) {
+  .site-nav__list:has(> li:nth-child(10)) > .site-nav__wide { display: none; }
+  .site-nav__list:has(> li:nth-child(10)) > .site-nav__more { display: list-item; }
 }
 .site-nav__more > button::after { content: ""; width: 5px; height: 5px; margin: -3px 0 0 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .site-nav__more > button[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
