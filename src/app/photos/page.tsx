@@ -1,3 +1,4 @@
+import "./album.css";
 import { versionedPage } from "@/lib/versioned-page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

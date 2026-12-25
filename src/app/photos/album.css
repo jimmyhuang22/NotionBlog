@@ -1,0 +1,144 @@
+/*
+ * Albums: the list, an album's photo wall and the way to its neighbours. Loaded by /photos and /photos/[slug] only.
+ * Three layers. The site's own variables (globals.css, skins.css); the album's variables, which take their defaults
+ * from those; and what a skin changes, which is only ever the album's variables. The structure below names no skin.
+ * What the full-screen viewer needs is not here: it belongs to every page (prose.css, skins.css).
+ */
+:root {
+  --album-title-font: var(--font-hand); --album-name-weight: 400; --album-name-track: 0;
+  --album-mat: var(--card); --album-mat-pad: 7px; --album-mat-gap: 7px;
+  --album-mat-radius: var(--radius-lg); --album-piece-radius: calc(var(--album-mat-radius) - var(--album-mat-pad));
+  --album-cover-rest: var(--shadow); --album-cover-hover: var(--shadow-lift); --album-cover-down: var(--shadow-press);
+  --album-tile-radius: var(--radius-sm); --album-tile-rest: var(--shadow); --album-tile-hover: var(--shadow-lift); --album-tile-down: var(--shadow-press);
+  --album-lift: -2px; --album-sink: var(--press-depth, 1.5px);
+  --album-mark: var(--accent); --album-divider: 1px solid var(--rule);
+  --album-pill: var(--card); --album-pill-line: var(--rule); --album-pill-rest: none; --album-pill-down: var(--shadow-press);
+}
+/* Ledges and marks come from the island's own variables, so night needs nothing of its own here. */
+:root[data-skin="island"] {
+  --album-title-font: var(--font-round); --album-name-weight: 800; --album-name-track: 0.015em;
+  --album-cover-rest: 0 5px 0 var(--island-ledge); --album-cover-hover: 0 8px 0 var(--island-ledge); --album-cover-down: 0 1px 0 var(--island-ledge);
+  --album-tile-radius: var(--radius-md); --album-tile-rest: 0 4px 0 var(--island-ledge); --album-tile-hover: 0 7px 0 var(--island-ledge); --album-tile-down: 0 1px 0 var(--island-ledge);
+  --album-lift: -3px; --album-mark: var(--island-pick); --album-divider: 3px dotted var(--rule);
+  --album-pill-rest: 0 4px 0 var(--island-press); --album-pill-down: 0 1px 0 var(--island-press);
+}
+:root[data-skin="apple"] {
+  --album-name-weight: 600; --album-name-track: -0.015em;
+  --album-mat-pad: 0px; --album-mat-gap: 3px; --album-piece-radius: 0px;
+  --album-pill: var(--soft); --album-pill-line: transparent;
+}
+:root[data-skin="y2k"] { --album-name-weight: 700; --album-mat: var(--y2k-gloss); --album-pill: var(--y2k-gloss); --album-pill-line: #c6dcf2; }
+
+/* The list: the first album wide, the rest two across; one across on a phone. The loading shapes are divs with the old names as well. */
+.album-list:is(ul, div) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 38px 30px; align-items: start; margin: 0; padding: 0; list-style: none; }
+.album-list__card { display: block; min-width: 0; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+.album-list__body { display: block; min-width: 0; margin-top: 14px; padding: 0 4px; }
+.album-list .album-list__title { display: -webkit-box; margin: 0; padding: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-family: var(--album-title-font); font-size: var(--text-lg); font-weight: var(--album-name-weight); line-height: 1.35; letter-spacing: var(--album-name-track); }
+.album-list .album-list__meta { display: block; margin-top: 2px; padding: 0; font-size: var(--text-sm); color: var(--muted); }
+.album-list__summary { display: none; margin-top: 10px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow-wrap: anywhere; font-size: var(--text-md); line-height: 1.7; }
+@media (min-width: 800px) {
+  /* Without a cover there is nothing to show large. */
+  .album-list > :first-child:not(:has(.album-cover--empty)) { grid-column: 1 / -1; }
+  .album-list > li:first-child:not(:has(.album-cover--empty)) > .album-list__card, .album-list > div:first-child { display: grid; grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); column-gap: 30px; align-items: center; }
+  .album-list > :first-child:not(:has(.album-cover--empty)) .album-list__body { margin-top: 0; }
+  .album-list > :first-child:not(:has(.album-cover--empty)) .album-list__title { font-size: var(--text-3xl); }
+  .album-list > :first-child:not(:has(.album-cover--empty)) .album-list__summary { display: -webkit-box; }
+}
+@media (max-width: 640px) { .album-list:is(ul, div) { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+
+/* A cover: a mat holding one, two or three pictures. The number is in the class, so fewer pictures never leave a hole. */
+.album-cover { display: grid; grid-template-columns: var(--cols, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--album-mat-gap); width: 100%; aspect-ratio: 3 / 2; padding: var(--album-mat-pad); overflow: hidden; border-radius: var(--album-mat-radius); background: var(--album-mat); box-shadow: var(--album-cover-rest); }
+.album-cover--3 { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.album-cover--3 > :first-child { grid-row: 1 / -1; }
+.album-cover__piece { display: block; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--album-piece-radius); background: var(--soft); }
+.album-cover__piece img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.album-cover--empty { display: grid; place-items: center; height: 140px; aspect-ratio: auto; padding: 20px; background: var(--soft); font-size: var(--text-base); color: var(--muted); }
+.album-list .album-cover--waiting { aspect-ratio: 3 / 2; border-radius: var(--album-mat-radius); }
+.album-list__card:focus-visible { outline: none; }
+.album-list__card:focus-visible .album-cover { outline: 3px solid var(--accent); outline-offset: 4px; }
+@media (max-width: 640px) { .album-cover--empty { height: 112px; } }
+
+/* An album. Long names in any script break rather than widen the page. */
+.album-crumbs, .album-head { overflow-wrap: anywhere; }
+
+/*
+ * The photo wall. album-layout.ts has worked out the rows for three widths and written each photo's share of its row;
+ * the wall's own width picks the set, and `gap` below must be the one it counted with. Heights follow from the shares,
+ * so the page never moves as photos arrive. A photo is shown whole: past 4:1 and 1:2 the tile stops and its ground shows.
+ */
+.photo-wall { container: photo-wall / inline-size; margin: 0 0 26px; line-height: 1.5; }
+.photo-wall__rows { --gap: 12px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--gap); }
+.photo-tile {
+  --share: var(--s-share); --gaps: var(--s-gaps); --rest: var(--s-rest); --target: 205;
+  --room: calc(100% - var(--gaps) * var(--gap)); --wide: calc(var(--room) * var(--share) - 0.05px);
+  position: relative; flex: none; display: block; width: var(--wide); aspect-ratio: var(--ratio); margin: 0 calc(var(--room) * var(--rest)) 0 0; padding: 0;
+  border: 0; border-radius: var(--album-tile-radius); background: var(--soft); box-shadow: var(--album-tile-rest); color: var(--muted); font: inherit; cursor: zoom-in; -webkit-tap-highlight-color: transparent;
+}
+.photo-tile img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: contain; }
+/* One or two photos in the whole album: a comfortable height, within three quarters of the screen. One that stands alone keeps its row. */
+.photo-wall--few .photo-tile {
+  --wide: min(var(--room) * var(--share) - 0.05px, max(var(--target) * 1.15px, 75vh) * var(--ratio));
+  margin-right: calc((100% - var(--wide)) * max(0, 1 - var(--gaps)));
+}
+@supports (height: 1dvh) {
+  .photo-wall--few .photo-tile { --wide: min(var(--room) * var(--share) - 0.05px, max(var(--target) * 1.15px, 75dvh) * var(--ratio)); }
+}
+@container photo-wall (min-width: 520px) {
+  .photo-wall__rows { --gap: 16px; }
+  .photo-tile { --share: var(--m-share); --gaps: var(--m-gaps); --rest: var(--m-rest); --target: 250; }
+}
+@container photo-wall (min-width: 760px) {
+  .photo-tile { --share: var(--l-share); --gaps: var(--l-gaps); --rest: var(--l-rest); --target: 300; }
+}
+/* A wall squeezed into a column or a nested list: one photo to a row, so none is too small to press. */
+@container photo-wall (max-width: 259.98px) {
+  .photo-wall__rows .photo-tile { width: 100%; min-height: 44px; margin-right: 0; }
+}
+.photo-tile__lost { position: absolute; inset: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px; overflow: hidden; border-radius: inherit; font-size: var(--text-sm); }
+.photo-tile__lost > svg { flex: none; }
+/* Said in the button's name in any case. */
+@container (max-width: 139.98px) or (max-height: 71.98px) { .photo-tile__lost > span { display: none; } }
+.photo-tile:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+/* The photo the viewer closed on, for a moment (lightbox.tsx). */
+.photo-tile[data-seen]::after { content: ""; position: absolute; inset: 0; border: 5px solid var(--album-mark); border-radius: inherit; pointer-events: none; }
+
+/* The end of an album: the one before, the way back, the one after. */
+.album-pager { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; min-height: 99px; margin: 44px 0 48px; padding-top: 26px; border-top: var(--album-divider); }
+.album-pager__side { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 72px; margin: 0; }
+.album-pager__link { padding: 8px; border-radius: var(--radius-md); background: var(--card); box-shadow: var(--shadow); line-height: 1.35; -webkit-tap-highlight-color: transparent; }
+.album-pager__side--next { flex-direction: row-reverse; text-align: right; }
+.album-pager__end { justify-content: center; padding: 8px; border: 2px dashed var(--rule); border-radius: var(--radius-md); font-size: var(--text-sm); text-align: center; color: var(--muted); }
+.album-pager__thumb { flex: none; width: 72px; height: 56px; overflow: hidden; border-radius: var(--radius-sm); background: var(--soft); color: var(--muted); }
+.album-pager__picture { display: block; width: 100%; height: 100%; object-fit: cover; }
+.album-pager__blank { display: grid; place-items: center; width: 100%; height: 100%; }
+.album-pager__words { flex: 1; min-width: 0; }
+.album-pager__way { display: block; font-size: var(--text-sm); color: var(--muted); }
+.album-pager__title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-family: var(--album-title-font); font-size: var(--text-md); font-weight: var(--album-name-weight); letter-spacing: var(--album-name-track); }
+.album-pager__back { grid-column: 2; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 2px solid var(--album-pill-line); border-radius: 999px; background: var(--album-pill); box-shadow: var(--album-pill-rest); font-size: var(--text-base); font-weight: 700; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 640px) {
+  .album-pager { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .album-pager__back { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+  .album-pager__back:only-child { grid-row: 1; }
+  .album-pager__thumb { width: 48px; height: 48px; }
+  .album-pager__title { font-size: var(--text-base); }
+}
+
+/* Rising under the pointer, stepping down when pressed. */
+@media (hover: hover) {
+  .album-list__card:hover .album-cover:not(.album-cover--empty) { box-shadow: var(--album-cover-hover); }
+  .photo-tile:hover { box-shadow: var(--album-tile-hover); }
+  .album-pager__link:hover { box-shadow: var(--shadow-lift); }
+}
+.album-list__card:active .album-cover { box-shadow: var(--album-cover-down); }
+.photo-tile:active { box-shadow: var(--album-tile-down); }
+.album-pager__link:active { box-shadow: var(--shadow-press); }
+.album-pager__back:active { box-shadow: var(--album-pill-down); }
+@media (prefers-reduced-motion: no-preference) {
+  .album-list .album-cover, .photo-tile, .album-pager__link, .album-pager__back { transition: transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1), box-shadow 0.3s; }
+  @media (hover: hover) {
+    .album-list__card:hover .album-cover:not(.album-cover--empty), .photo-tile:hover { transform: translateY(var(--album-lift)); }
+  }
+  .album-list__card:active .album-cover:nth-child(n), .photo-tile:active, .album-pager__link:active, .album-pager__back:active { transform: translateY(var(--album-sink)); transition-duration: 0.05s; }
+  .photo-tile[data-seen]::after { animation: album-seen 1.8s ease forwards; }
+  @keyframes album-seen { 60% { opacity: 1; } to { opacity: 0; } }
+}
