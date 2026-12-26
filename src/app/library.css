@@ -672,51 +672,74 @@
     content: var(--title-rule, none); position: absolute; left: calc(100% + 13px); top: calc(50% - 9px);
     width: 1px; height: 18px; background: color-mix(in srgb, var(--ink) 34%, transparent);
   }
+  /* A lone sort button needs 10px less gap on a 320px movie page. Space-between returns any spare width. */
+  .movie-page[data-nav-title="fold"] > .movie-tools:has(> .movie-tools__right > .library__sort:only-child) {
+    --sort-only: var(--title-beside);
+    --sort-gap: var(--sort-only) 10px;
+    column-gap: var(--sort-gap, 20px);
+  }
 }
 /* Keep all four book choices together, with the underline the width of the label. */
 @media (min-width: 360px) and (max-width: 620px) {
-  .book-page[data-nav-title="fold"] { --book-tab-pad: var(--title-beside) 10px; }
+  .book-page[data-nav-title="fold"] > .movie-tools { --book-tab-pad: var(--title-beside) var(--sort-pad, 10px); }
   :root:not([data-skin="apple"]) .book-page.page-loading { --tab-saving: var(--title-beside) 32px; }
   :root:not([data-skin="apple"]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs > a { padding-inline: var(--book-tab-pad, 14px); }
   :is([data-skin="island"], [data-skin="y2k"]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs .segmented__pill::after { inset-inline: var(--book-tab-pad, 14px); }
   :root:not([data-skin]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs .segmented__pill { background-size: calc(100% - 2 * var(--book-tab-pad, 14px)) 2px; }
+}
+/* The original sort-only row fits at 411px (413px on Island) or 387px on Apple.
+ * After the 10px gap saving the title still costs 16px (58 - 32 - 10), or 46px (56 - 10) on Apple.
+ * Share that across eight tab edges, restoring the padding as the viewport grows. */
+@media (411px <= width < 429px) {
+  :root:not([data-skin="apple"]) .book-page > .movie-tools {
+    --sort-pad: var(--sort-only) calc(8px + max(0px, 100vw - 413px) / 8);
+  }
+}
+@media (387px <= width < 433px) {
+  [data-skin="apple"] .book-page > .movie-tools > .segmented--tabs > a {
+    --sort-pad: var(--sort-only) calc(10.25px + (100vw - 387px) / 8);
+    padding-inline: var(--sort-pad, 16px);
+  }
 }
 /* At Apple's first single-row placeholder width the sort shell would cover the last book label.
  * Use up to 14px of the 18px gutter without changing the wrap point. */
 @media (397px <= width < 411px) {
   [data-skin="apple"] .book-page.page-loading > .movie-tools > .movie-tools__right { translate: var(--title-beside) calc(411px - 100vw); }
 }
-/* Keep short strips on the original row when the title joins it. Count links only (the pill comes first).
- * At 66–70px per dated link, removing the sort button and gap frees another 85px.
- * Only the scrollable strip can shrink. With no --title-beside the usual wrap and shrink apply. */
+/* Count anchors only (the pill is a span). Round the earliest single-row widths down so a short
+ * strip never adds a row. Only the strip can shrink, and only alongside the compact title. */
 @media (375px <= width <= 620px) {
   .movie-page[data-nav-title="fold"] > .movie-tools {
     --year-wrap: var(--keep-years) nowrap;
     flex-wrap: var(--year-wrap, wrap);
   }
   .movie-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs { flex-shrink: var(--keep-years) 0; }
-  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(3 of a)) { --keep-years: var(--title-beside); }
-}
-@media (440px <= width <= 620px) {
-  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(4 of a)) { --keep-years: var(--title-beside); }
-}
-@media (460px <= width <= 620px) {
-  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift > a:last-child:nth-child(3 of a)) { --keep-years: var(--title-beside); }
-}
-@media (500px <= width <= 620px) {
-  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(5 of a)),
-  .book-page > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(3 of a)) { --keep-years: var(--title-beside); }
-}
-@media (540px <= width <= 620px) {
-  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift > a:last-child:nth-child(4 of a)) { --keep-years: var(--title-beside); }
-}
-@media (590px <= width <= 620px) {
-  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(6 of a)),
-  .book-page > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(4 of a)) { --keep-years: var(--title-beside); }
-}
-@media (600px <= width <= 620px) {
-  [data-skin="apple"] .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift > a:last-child:nth-child(5 of a)),
-  [data-skin="apple"] .book-page > .movie-tools:has(.segmented--lift > a:last-child:nth-child(3 of a)) { --keep-years: var(--title-beside); }
+  /* Without sort: movie links 3–6 first fit at 376/444/512/599px. Two extra book tabs
+   * take about two links, so books 3–4 (504/592px) share the last two steps. */
+  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-of-type(3)) { --keep-years: var(--title-beside); }
+  @media (min-width: 440px) {
+    .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-of-type(4)) { --keep-years: var(--title-beside); }
+  }
+  @media (min-width: 500px) {
+    .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-of-type(5)),
+    .book-page > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-of-type(3)) { --keep-years: var(--title-beside); }
+  }
+  @media (min-width: 590px) {
+    .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-of-type(6)),
+    .book-page > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-of-type(4)) { --keep-years: var(--title-beside); }
+  }
+  /* Sort adds 85px. Above 520px the page gutters also grow by 20px in total.
+   * Movies 3–4 first fit at 461/549px. Only Apple fits movies 5 or books 3 (617/609px). */
+  @media (min-width: 460px) {
+    .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift > a:last-child:nth-of-type(3)) { --keep-years: var(--title-beside); }
+  }
+  @media (min-width: 540px) {
+    .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift > a:last-child:nth-of-type(4)) { --keep-years: var(--title-beside); }
+  }
+  @media (min-width: 600px) {
+    [data-skin="apple"] .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift > a:last-child:nth-of-type(5)),
+    [data-skin="apple"] .book-page > .movie-tools:has(.segmented--lift > a:last-child:nth-of-type(3)) { --keep-years: var(--title-beside); }
+  }
 }
 /* On the narrowest phones only the book title moves up a line. */
 @media not all and (min-width: 360px) {
