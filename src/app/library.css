@@ -628,15 +628,11 @@
 .waiting__line { height: 12px; margin-top: 12px; border-radius: 999px; }
 .entry__card-body > .waiting__line:first-child { margin-top: 2px; }
 .page-loading :is(.segmented, .library__sort) a { cursor: default; }
-/* Keep the original wrap point when the status text shifts left. */
+/* Cancel the tab offset for wrapping only. The four compact book tabs also save 8px each. */
 @media (max-width: 760px) {
   .page-loading > .movie-tools > .segmented--tabs {
-    margin-right: max(0px, 0px - var(--status-indent, var(--tab-offset, 0px)));
+    margin-right: calc(var(--tab-saving, 0px) - var(--status-indent, var(--tab-offset, 0px)));
   }
-}
-/* With the title beside the tabs, a long year strip wraps on wider phones. */
-@media (540px < width <= 620px) {
-  .page-loading > .movie-tools > .movie-tools__right { flex-basis: var(--title-beside) 100%; }
 }
 
 /*
@@ -680,9 +676,47 @@
 /* Keep all four book choices together, with the underline the width of the label. */
 @media (min-width: 360px) and (max-width: 620px) {
   .book-page[data-nav-title="fold"] { --book-tab-pad: var(--title-beside) 10px; }
+  :root:not([data-skin="apple"]) .book-page.page-loading { --tab-saving: var(--title-beside) 32px; }
   :root:not([data-skin="apple"]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs > a { padding-inline: var(--book-tab-pad, 14px); }
   :is([data-skin="island"], [data-skin="y2k"]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs .segmented__pill::after { inset-inline: var(--book-tab-pad, 14px); }
   :root:not([data-skin]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs .segmented__pill { background-size: calc(100% - 2 * var(--book-tab-pad, 14px)) 2px; }
+}
+/* At Apple's first single-row placeholder width the sort shell would cover the last book label.
+ * Use up to 14px of the 18px gutter without changing the wrap point. */
+@media (397px <= width < 411px) {
+  [data-skin="apple"] .book-page.page-loading > .movie-tools > .movie-tools__right { translate: var(--title-beside) calc(411px - 100vw); }
+}
+/* Keep short strips on the original row when the title joins it. Count links only (the pill comes first).
+ * At 66–70px per dated link, removing the sort button and gap frees another 85px.
+ * Only the scrollable strip can shrink. With no --title-beside the usual wrap and shrink apply. */
+@media (375px <= width <= 620px) {
+  .movie-page[data-nav-title="fold"] > .movie-tools {
+    --year-wrap: var(--keep-years) nowrap;
+    flex-wrap: var(--year-wrap, wrap);
+  }
+  .movie-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs { flex-shrink: var(--keep-years) 0; }
+  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(3 of a)) { --keep-years: var(--title-beside); }
+}
+@media (440px <= width <= 620px) {
+  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(4 of a)) { --keep-years: var(--title-beside); }
+}
+@media (460px <= width <= 620px) {
+  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift > a:last-child:nth-child(3 of a)) { --keep-years: var(--title-beside); }
+}
+@media (500px <= width <= 620px) {
+  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(5 of a)),
+  .book-page > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(3 of a)) { --keep-years: var(--title-beside); }
+}
+@media (540px <= width <= 620px) {
+  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift > a:last-child:nth-child(4 of a)) { --keep-years: var(--title-beside); }
+}
+@media (590px <= width <= 620px) {
+  .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(6 of a)),
+  .book-page > .movie-tools:has(.segmented--lift:only-child > a:last-child:nth-child(4 of a)) { --keep-years: var(--title-beside); }
+}
+@media (600px <= width <= 620px) {
+  [data-skin="apple"] .movie-page:not(.book-page) > .movie-tools:has(.segmented--lift > a:last-child:nth-child(5 of a)),
+  [data-skin="apple"] .book-page > .movie-tools:has(.segmented--lift > a:last-child:nth-child(3 of a)) { --keep-years: var(--title-beside); }
 }
 /* On the narrowest phones only the book title moves up a line. */
 @media not all and (min-width: 360px) {
