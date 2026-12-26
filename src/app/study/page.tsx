@@ -12,7 +12,7 @@ async function StudyPage() {
   // notice about a failed read must never be kept as the page.
   await alwaysFresh();
   const projects = await getStudyProjects();
-  return <div className="wrap study-projects">
+  return <div className="wrap study-projects" data-nav-title="row">
     <header className="page-head"><h1>学习</h1></header>
     {projects.length ? <div className="study-project-grid">{projects.map(project => <Link key={project.slug} href={project.href} prefetch={false} className="card study-project-card">
       {project.category ? <span className="study-project-card__category">{project.category}</span> : null}

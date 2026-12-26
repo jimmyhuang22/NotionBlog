@@ -54,7 +54,7 @@ async function readStatusPage({ searchParams }: Props) {
   // Laid out like the library sections (F48, 2026-10-28): the title where every section has it, the year row under
   // it on the left, and the timeline across the full width with its line on the same left edge.
   return (
-    <div className="wrap status-page">
+    <div className="wrap status-page" data-nav-title="row">
       <header className="page-head status-head">
         <h1>动态</h1>
       </header>

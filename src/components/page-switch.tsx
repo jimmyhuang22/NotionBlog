@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { PageLoading } from "./page-loading";
+import { hasPlainNavTitle, PageLoading } from "./page-loading";
 import { SectionWaiting, waitingSections } from "./section-waiting";
 import { sectionLoadingTitle } from "../lib/section-loading.ts";
 import { isPlainClick, prefersReducedMotion } from "../lib/dom.ts";
@@ -162,6 +162,7 @@ function enterSection(target: string, title: string) {
   overlay.style.pointerEvents = "auto";
   overlay.hidden = true;
   const shell = template.cloneNode(true) as HTMLElement;
+  if (hasPlainNavTitle(target)) shell.dataset.navTitle = "row";
   shell.setAttribute("aria-label", `正在加载${title}`);
   const header = document.createElement("header");
   header.className = "page-head";

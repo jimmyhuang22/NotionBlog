@@ -27,7 +27,7 @@ export function SectionWaiting({ path, heading }: { path: string; heading?: Reac
 
   // Games (乙, 2026-11-24): the stage's place, the statuses as tabs and the platforms' strip, then one year of empty cases.
   if (library?.kind === "game") return (
-    <div className="wrap wrap--wide game-page page-loading" role="status" aria-label={label}>
+    <div className="wrap wrap--wide game-page page-loading" data-nav-title="fold" role="status" aria-label={label}>
       <header className="page-head library__head">{head}</header>
       <RecentGamesWaiting />
       <div className="game-tools" aria-hidden="true">
@@ -53,7 +53,7 @@ export function SectionWaiting({ path, heading }: { path: string; heading?: Reac
 
   // Movies & books share the wide year-ring wall with flush-left status tabs and year strip (2026-12-08 / 2026-12-10).
   if (library) return (
-    <div className={`wrap wrap--wide movie-page${library.kind === "book" ? " book-page" : ""} page-loading`} role="status" aria-label={label}>
+    <div className={`wrap wrap--wide movie-page${library.kind === "book" ? " book-page" : ""} page-loading`} data-nav-title="fold" role="status" aria-label={label}>
       <header className="page-head library__head">{head}</header>
       <div className="movie-tools" aria-hidden="true">
         <div className="segmented segmented--tabs">
@@ -82,7 +82,7 @@ export function SectionWaiting({ path, heading }: { path: string; heading?: Reac
   );
 
   if (path === "/works") return (
-    <div className="wrap works page-loading" role="status" aria-label={label}>
+    <div className="wrap works page-loading" data-nav-title="row" role="status" aria-label={label}>
       <header className="page-head library__head">
         {head}
         <div className="works__tools" aria-hidden="true">
@@ -100,7 +100,7 @@ export function SectionWaiting({ path, heading }: { path: string; heading?: Reac
   );
 
   if (path === "/status") return (
-    <div className="wrap status-page page-loading" role="status" aria-label={label}>
+    <div className="wrap status-page page-loading" data-nav-title="row" role="status" aria-label={label}>
       <header className="page-head status-head">{head}</header>
       <div className="library__filters status-filters" aria-hidden="true"><span className="skeleton waiting__years" /></div>
       {/* The real timeline's classes, so its line, dots and cards stand exactly where the entries will. */}
@@ -121,7 +121,7 @@ export function SectionWaiting({ path, heading }: { path: string; heading?: Reac
   );
 
   if (path === "/photos") return (
-    <div className="wrap page-loading" role="status" aria-label={label}>
+    <div className="wrap page-loading" data-nav-title="fold" role="status" aria-label={label}>
       <header className="page-head">{head}</header>
       {/* Both sets of names: album.css draws the list, but coming from another section it may not be here yet. */}
       <div className="album-grid album-list" aria-hidden="true">

@@ -74,14 +74,22 @@ function PhotoTile({ photo }: { photo: WallPhoto }) {
     [lightbox, key, src, alt, caption, name, preview, near, large, width, height, maxWidth]);
   const vars: Record<string, number> = { "--ratio": Math.round(ratio * 1e4) / 1e4 };
   for (const [band, place] of Object.entries(places)) Object.assign(vars, { [`--${band}-share`]: place.share, [`--${band}-gaps`]: place.gaps, [`--${band}-rest`]: place.rest });
-  return (
+  const tile = (
     <button
-      type="button" className="photo-tile" data-photo={key} style={vars as CSSProperties}
+      type="button" className="photo-tile" data-photo={key} style={caption ? undefined : vars as CSSProperties}
       aria-label={`${failed ? `${position}：图片暂时无法显示` : name}，查看大图`} onClick={() => lightbox?.open(key)}
     >
       {/* The button's name says what the picture shows. */}
       {failed ? <span className="photo-tile__lost" aria-hidden="true"><LostPicture /><span>图片暂时无法显示</span></span> : <img {...img} alt="" loading="lazy" />}
     </button>
+  );
+  if (!caption) return tile;
+  // The button's name already says the caption, except where the photo failed: it is read once either way.
+  return (
+    <div className="photo-piece" style={vars as CSSProperties}>
+      {tile}
+      <div className="photo-piece__words" aria-hidden={failed ? undefined : true}>{caption}</div>
+    </div>
   );
 }
 
