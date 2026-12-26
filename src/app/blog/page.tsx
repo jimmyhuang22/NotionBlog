@@ -25,7 +25,7 @@ async function BlogPage({ searchParams }: Props) {
   const tag = readTag((await searchParams).tag);
   const initial = await contentRepository.list("post", { limit: PAGE_SIZE, ...(tag ? { tag } : {}) });
   return (
-    <div className="wrap wrap--narrow">
+    <div className="wrap wrap--narrow" data-nav-title="row">
       <header className="page-head">
         <h1>博客</h1>
         {tag ? (

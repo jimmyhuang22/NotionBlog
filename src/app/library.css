@@ -42,12 +42,18 @@
  * Under the heading: the years on the left, scrolling sideways when there are many, and the order as one
  * button at the end of the same row (F34). Without a year row the button keeps that place on its own.
  */
-.library__filters { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -14px 0 14px; }
+.library__filters { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: var(--after-head, -14px) 0 14px; }
 .library__filters .segmented--scroll { flex: 0 1 auto; min-width: 0; }
+/* Align the text of written tabs with the cards. Apple's track already starts at the edge. */
+@media (max-width: 760px) {
+  :root:not([data-skin="apple"]) [data-nav-title] { --tab-offset: var(--title-in-nav) -14px; }
+  [data-nav-title] > .library__filters > :is(.segmented--scroll, .waiting__years) { margin-left: var(--tab-offset, 0px); }
+  [data-nav-title] > .movie-tools > .segmented--tabs { margin-left: var(--status-indent, var(--tab-offset, 0px)); }
+}
 .library__sort { flex: none; margin-left: auto; font-size: var(--text-sm); }
 /* Phones: the filters sit closer under the compact page head (globals.css). */
 @media (max-width: 540px) {
-  .library__filters { margin: -2px 0 8px; }
+  .library__filters { margin: var(--after-head, -2px) 0 8px; }
 }
 .library__sort a { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--soft); color: var(--ink); font-weight: 600; white-space: nowrap; }
 .library__sort a:hover { color: var(--accent); }
@@ -628,10 +634,51 @@
  * borderless feature spotlights for 1-2 movie years, and public score + genres + TOP 250 badge on the wishlist wall.
  */
 .movie-page { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); --mark-w: 172px; --mark-gap: 28px; position: relative; padding-bottom: 96px; }
-.movie-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 6px 0 0; }
+.movie-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: var(--after-head, 6px) 0 0; }
 .movie-tools > * { min-width: 0; max-width: 100%; }
 :root:not([data-skin="apple"]) .movie-tools .segmented--tabs > a { min-height: 46px; font-family: var(--font-hand); font-size: var(--text-xl); font-weight: 400; }
 :root:not([data-skin="apple"]) .movie-tools .segmented--tabs > a[aria-current] { font-weight: 400; }
+/* The same h1 sits beside the status tabs when a ninth section folds the hobbies.
+ * Leave room for the two-character title and its divider. Apple's track needs no divider. */
+@media (max-width: 620px) {
+  .movie-page[data-nav-title="fold"] {
+    --title-position: var(--compact-head) absolute;
+    --title-line: var(--title-beside) 54px;
+    --title-rule: var(--title-beside) "";
+    --status-indent: var(--title-beside) 58px;
+  }
+  [data-skin="apple"] .movie-page[data-nav-title="fold"] {
+    --title-line: var(--title-beside) 44px;
+    --title-rule: initial;
+    --status-indent: var(--title-beside) 56px;
+  }
+  .movie-page[data-nav-title="fold"] > .page-head > h1 { line-height: var(--title-line, 1.15); }
+  .movie-page[data-nav-title="fold"] > .page-head > h1::after {
+    content: var(--title-rule, none); position: absolute; left: calc(100% + 13px); top: calc(50% - 9px);
+    width: 1px; height: 18px; background: color-mix(in srgb, var(--ink) 34%, transparent);
+  }
+}
+/* Keep all four book choices together, with the underline the width of the label. */
+@media (min-width: 360px) and (max-width: 620px) {
+  .book-page[data-nav-title="fold"] { --book-tab-pad: var(--title-beside) 10px; }
+  :root:not([data-skin="apple"]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs > a { padding-inline: var(--book-tab-pad, 14px); }
+  :is([data-skin="island"], [data-skin="y2k"]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs .segmented__pill::after { inset-inline: var(--book-tab-pad, 14px); }
+  :root:not([data-skin]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs .segmented__pill { background-size: calc(100% - 2 * var(--book-tab-pad, 14px)) 2px; }
+}
+/* On the narrowest phones only the book title moves up a line. */
+@media (max-width: 359px) {
+  .movie-page.book-page[data-nav-title="fold"] {
+    --stacked-pad: var(--title-beside) var(--list-gap) 0;
+    --title-position: var(--title-in-nav) absolute;
+    --title-line: initial;
+    --title-rule: initial;
+    --status-indent: var(--title-beside) -14px;
+  }
+  [data-skin="apple"] .movie-page.book-page[data-nav-title="fold"] {
+    --stacked-pad: var(--title-beside) var(--list-gap) 12px;
+    --status-indent: initial;
+  }
+}
 .movie-tools__right { display: flex; align-items: center; gap: 10px; max-width: 100%; min-width: 0; }
 .movie-tools__right .segmented--lift { flex: 0 1 auto; min-width: 0; }
 .movie-page .segmented--lift { flex-wrap: nowrap; gap: 2px; padding: 4px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--rule), 0 10px 24px -18px rgb(0 0 0 / 0.45); overflow-x: auto; scrollbar-width: none; }
@@ -749,7 +796,7 @@
   .movie-grid, .movie-grid--run { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 14px; }
 }
 @media (max-width: 640px) {
-  .movie-tools { margin: 14px 0 0; }
+  .movie-tools { margin: var(--after-head, 14px) 0 0; }
   .movie-page .segmented--lift > a { padding: 0 12px; }
   .movie-dock { bottom: max(14px, env(safe-area-inset-bottom)); }
   .movie-dock:has(.segmented--lift) :is(.movie-dock__statuses, .movie-dock__rule) { display: none; }

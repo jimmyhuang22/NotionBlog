@@ -22,7 +22,7 @@ async function PhotosPage() {
   const page = await contentRepository.list("album", { limit: PAGE_SIZE });
   const { timeZone } = getSiteConfig();
   return (
-    <div className="wrap">
+    <div className="wrap" data-nav-title="fold">
       <header className="page-head">
         <h1>相册</h1>
       </header>
