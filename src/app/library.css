@@ -49,6 +49,10 @@
   :root:not([data-skin="apple"]) [data-nav-title] { --tab-offset: var(--title-in-nav) -14px; }
   [data-nav-title] > .library__filters > :is(.segmented--scroll, .waiting__years) { margin-left: var(--tab-offset, 0px); }
   [data-nav-title] > .movie-tools > .segmented--tabs { margin-left: var(--status-indent, var(--tab-offset, 0px)); }
+  /* Keep the original wrap point when only the sort button follows the shifted tabs. */
+  [data-nav-title] > .movie-tools:has(> .movie-tools__right > .library__sort:only-child) > .segmented--tabs {
+    margin-right: calc(0px - var(--tab-offset, 0px));
+  }
   /* Shifted tabs leave 4px for the 2px outline, its offset and a 1px gutter. */
   [data-nav-title] > .movie-tools { --status-focus-offset: var(--title-in-nav) 1px; }
   :root:not([data-skin="apple"]) [data-nav-title] > .movie-tools > .segmented--tabs > a:focus-visible {
