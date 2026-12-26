@@ -624,6 +624,16 @@
 .waiting__line { height: 12px; margin-top: 12px; border-radius: 999px; }
 .entry__card-body > .waiting__line:first-child { margin-top: 2px; }
 .page-loading :is(.segmented, .library__sort) a { cursor: default; }
+/* Keep the original wrap point when the status text shifts left. */
+@media (max-width: 760px) {
+  .page-loading > .movie-tools > .segmented--tabs {
+    margin-right: max(0px, 0px - var(--status-indent, var(--tab-offset, 0px)));
+  }
+}
+/* With the title beside the tabs, a long year strip wraps on wider phones. */
+@media (540px < width <= 620px) {
+  .page-loading > .movie-tools > .movie-tools__right { flex-basis: var(--title-beside) 100%; }
+}
 
 /*
  * Detail titles on a phone come in two steps (design review 5, T-13; FRONTEND_GUIDE.md): a title alone on its line
