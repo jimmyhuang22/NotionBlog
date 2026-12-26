@@ -73,7 +73,7 @@ async function LibraryPage({ params, searchParams }: Props) {
   // being written on the line, and ?year= still narrows the list. The stage streams in on its own, so the library never
   // waits for it, and it does not follow the statuses.
   if (section.kind === "game") return (
-    <div className="wrap wrap--wide game-page">
+    <div className="wrap wrap--wide game-page" data-nav-title="fold">
       <header className="page-head library__head">
         <h1>{section.label}</h1>
       </header>
@@ -101,7 +101,7 @@ async function LibraryPage({ params, searchParams }: Props) {
     })) : null;
     const showSort = section.kind === "movie" ? status === "watched" : (status === "read" || status === "reading");
     return (
-      <div className={section.kind === "book" ? "wrap wrap--wide movie-page book-page" : "wrap wrap--wide movie-page"}>
+      <div className={section.kind === "book" ? "wrap wrap--wide movie-page book-page" : "wrap wrap--wide movie-page"} data-nav-title="fold">
         <header className="page-head library__head">
           <h1>{section.label}</h1>
         </header>

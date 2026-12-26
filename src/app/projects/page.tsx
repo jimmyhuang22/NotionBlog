@@ -19,7 +19,7 @@ async function ProjectsPage() {
   if (!isEnabledContentKind("project")) notFound();
   const initial = await contentRepository.list("project", { limit: PAGE_SIZE });
   return (
-    <div className="wrap wrap--narrow">
+    <div className="wrap wrap--narrow" data-nav-title="row">
       <header className="page-head">
         <h1>项目</h1>
       </header>

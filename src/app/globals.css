@@ -228,18 +228,24 @@ h1, h2, h3, h4, h5, h6, p { overflow-wrap: anywhere; }
  * its narrower padding there (skins.css). The narrowest phones still fold. That holds for up to seven sections;
  * more of them fold on wider phones too, by the two count rules after these (2026-12-26). 761–819 keep folding:
  * there the sections share the row with the name (R-03 above).
+ * Keep the title switches with the matching row rules. An empty value enables the derived styles,
+ * initial makes them fall back. "row" stays in the row, "fold" can move under 更多.
  */
 @media (max-width: 760px) {
   [data-skin="apple"] .site-nav__wide { display: list-item; }
   [data-skin="apple"] .site-nav__more { display: none; }
+  [data-nav-title="row"], [data-skin="apple"] [data-nav-title="fold"],
+  :root:not(:has(.site-nav__more)) [data-nav-title="fold"] { --title-in-nav: ; }
 }
 @media (min-width: 330px) and (max-width: 760px) {
   :is(:root:not([data-skin]), [data-skin="island"]) .site-nav__wide { display: list-item; }
   :is(:root:not([data-skin]), [data-skin="island"]) .site-nav__more { display: none; }
+  :is(:root:not([data-skin]), [data-skin="island"]) [data-nav-title="fold"] { --title-in-nav: ; }
 }
 @media (min-width: 376px) and (max-width: 760px) {
   [data-skin="y2k"] .site-nav__wide { display: list-item; }
   [data-skin="y2k"] .site-nav__more { display: none; }
+  [data-skin="y2k"] [data-nav-title="fold"] { --title-in-nav: ; }
 }
 /*
  * Eight sections or more (2026-12-26): the row's entries are every section plus "更多", so a ninth entry means eight
@@ -248,10 +254,13 @@ h1, h2, h3, h4, h5, h6, p { overflow-wrap: anywhere; }
 @media (max-width: 540px) {
   .site-nav__list:has(> li:nth-child(9)) > .site-nav__wide { display: none; }
   .site-nav__list:has(> li:nth-child(9)) > .site-nav__more { display: list-item; }
+  :root:has(.site-nav__list > li:nth-child(9)) [data-nav-title="fold"] { --title-in-nav: initial; }
 }
 @media (max-width: 620px) {
   .site-nav__list:has(> li:nth-child(10)) > .site-nav__wide { display: none; }
   .site-nav__list:has(> li:nth-child(10)) > .site-nav__more { display: list-item; }
+  :root:has(.site-nav__list > li:nth-child(10)) [data-nav-title="fold"] { --title-in-nav: initial; --title-beside: ; }
+  :root:has(.site-nav__list > li:nth-child(10)) [data-nav-title="fold"] > .page-head > h1 { font-size: var(--text-xl); align-self: flex-start; white-space: nowrap; }
 }
 .site-nav__more > button::after { content: ""; width: 5px; height: 5px; margin: -3px 0 0 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .site-nav__more > button[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
@@ -424,7 +433,7 @@ main { flex: 1 0 auto; }
 }
 
 /* Shared pieces */
-.page-head { padding-block: 56px 32px; }
+.page-head { padding-block: var(--section-pad, 56px 32px); }
 .page-head h1 { margin: 0; font-family: var(--font-hand); font-size: clamp(38px, 4.8vw, 54px); font-weight: 400; line-height: 1.15; }
 .page-head p { margin: 8px 0 0; max-width: 620px; font-size: var(--text-body); color: var(--muted); }
 /*
@@ -432,10 +441,32 @@ main { flex: 1 0 auto; }
  * drops to the largest step of the scale. The first entry then starts in the upper half of the screen.
  */
 @media (max-width: 540px) {
-  .page-head { padding-block: 10px 14px; }
+  .page-head { padding-block: var(--section-pad, 10px 14px); }
   .page-head h1 { font-size: var(--text-3xl); }
   /* With its switches beside it a title stands where a plain one does (W-13): the row is centred, the head starts 8 higher. */
-  .page-head.library__head { gap: 10px 16px; align-items: center; padding-top: 2px; }
+  .page-head.library__head { gap: 10px 16px; align-items: center; padding-block: var(--section-pad, 2px 14px); }
+}
+/* Either phone treatment puts the first control or card at a fixed distance from the header.
+ * A title already visible in the row stays available to screen readers. */
+@media (max-width: 760px) {
+  [data-nav-title] {
+    --list-gap: 36px;
+    --tools-gap: 28px;
+    --platform-gap: 32px;
+    --compact-head: var(--title-in-nav, var(--title-beside));
+    --title-position: var(--title-in-nav) absolute;
+    --title-clip: var(--title-in-nav) inset(50%);
+    --short-gap: var(--title-beside) 12px;
+    --section-pad: var(--compact-head) var(--list-gap) var(--short-gap, 0px);
+  }
+  [data-nav-title] > .page-head > h1 { position: var(--title-position, static); clip-path: var(--title-clip, none); }
+  [data-nav-title]:is(.status-page, .movie-page, .game-page) { --after-head: var(--compact-head) 0px; }
+  [data-nav-title]:is(.status-page:has(> .status-filters), .movie-page) { --section-pad: var(--stacked-pad, var(--compact-head) var(--tools-gap) 0); }
+  .works[data-nav-title] { --section-pad: var(--title-in-nav) var(--platform-gap) 14px; }
+  [data-nav-title]:has(> .page-head > .posts__filter) { --section-pad: var(--title-in-nav) 0px 14px; }
+}
+@media (max-width: 540px) {
+  [data-nav-title] { --list-gap: 28px; --tools-gap: 18px; --platform-gap: 26px; }
 }
 .section-title { margin: 0; font-family: var(--font-hand); font-size: var(--text-2xl); font-weight: 400; }
 .eyebrow { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--muted); }

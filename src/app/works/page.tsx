@@ -45,7 +45,7 @@ async function WorksPage({ searchParams }: Props) {
   const site = getSiteConfig();
   const newest = { label: "最近", mark: "swap" as const }, ranked = { label: section.orderLabel, mark: "swap" as const };
   return (
-    <div className="wrap works">
+    <div className="wrap works" data-nav-title="row">
       {/* Not keyed by the platform: the shell stays through a switch and draws it (F40). A switch starts on every year. */}
       <WorksShell current={section.value}
         choices={worksPlatforms.map(entry => ({ value: entry.value, label: entry.label, href: worksHref(entry.value, null), icon: <WorksPlatformIcon platform={entry.value} /> }))}
