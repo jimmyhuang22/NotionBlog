@@ -17,8 +17,8 @@ function loadIslandFont() {
 }
 if (typeof document !== "undefined" && document.documentElement.dataset.skin === "island") loadIslandFont();
 
-/** Width of the soft edge behind the spreading ink front, as a share of the shorter viewport side. */
-const EDGE = 0.14;
+/** Width of the soft edge behind the growing front, as a share of the shorter viewport side; transitions not listed have none. */
+const EDGES: Partial<Record<Transition, number>> = { spread: 0.14, pop: 0.2 };
 let runs = 0;
 /** The root marker that selects a transition's rules in globals.css: `data-theme-spread` is `themeSpread` in the dataset. */
 const markerOf = (transition: Transition) => `theme${transition[0]!.toUpperCase()}${transition.slice(1)}`;
@@ -54,7 +54,7 @@ function stored(): { skin: SkinId; theme: Scheme | null } {
 /**
  * Applies a choice to the root and remembers it. The change arrives the way the chosen skin does:
  * ink spreads from the button, apple comes into focus like frosted glass, the island pops open from the
- * button with a little bounce, y2k grows as a bubble and a sheen of glass sweeps it
+ * button as a soft-rimmed window, y2k grows as a bubble and a sheen of glass sweeps it
  * (globals.css and skins.css). Without view transitions, or when the visitor prefers reduced
  * motion, or when nothing on screen changes (animate is false), it simply switches.
  */
@@ -79,7 +79,7 @@ function applyChoice(skin: SkinId, theme: Scheme | null, origin: { x: number; y:
   const transition = skinOf(skin).transition;
   const x = origin?.x ?? window.innerWidth / 2;
   const y = origin?.y ?? 0;
-  const edge = transition === "spread" ? Math.min(window.innerWidth, window.innerHeight) * EDGE : 0;
+  const edge = Math.min(window.innerWidth, window.innerHeight) * (EDGES[transition] ?? 0);
   root.style.setProperty("--spread-x", `${x}px`);
   root.style.setProperty("--spread-y", `${y}px`);
   root.style.setProperty("--spread-edge", `${edge}px`);
@@ -103,7 +103,10 @@ function applyChoice(skin: SkinId, theme: Scheme | null, origin: { x: number; y:
     delete root.dataset[marker];
     for (const name of ["--spread-x", "--spread-y", "--spread-edge", "--spread-end"]) root.style.removeProperty(name);
   };
-  document.startViewTransition(swap).finished.then(done, done);
+  const view = document.startViewTransition(swap);
+  // A transition that is replaced before it starts rejects `ready`: expected here, not an error for the console.
+  view.ready.catch(() => {});
+  view.finished.then(done, done);
 }
 
 const schemeLabels: Record<Scheme, string> = { light: "浅色", dark: "深色" };
