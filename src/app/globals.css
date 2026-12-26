@@ -363,12 +363,17 @@ h1, h2, h3, h4, h5, h6, p { overflow-wrap: anywhere; }
   :root[data-theme-fade]::view-transition-new(root) { animation: theme-glass-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   @keyframes theme-glass-out { to { opacity: 0; filter: blur(14px); } }
   @keyframes theme-glass-in { from { opacity: 0; filter: blur(22px) saturate(1.5); transform: scale(1.02); } }
-  /* Island: the new look pops open from the button as a round window and bounces past its size before it settles. */
+  /*
+   * Island: the new look pops open from the button as a round window with a soft rim, fast at first, then coasting out.
+   * The curve overshoots by about 2%, so the page is covered around two thirds of the way through and the corners stay
+   * covered while it settles. The stops follow an S-curve, so the rim shows no line at either end, and while the radius
+   * is still smaller than the rim the centre fades in instead of appearing at once.
+   */
   :root[data-theme-pop]::view-transition-old(root), :root[data-theme-pop]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
   :root[data-theme-pop]::view-transition-new(root) {
-    -webkit-mask-image: radial-gradient(circle at var(--spread-x) var(--spread-y), #000 calc(var(--spread-r) - 1px), transparent var(--spread-r));
-    mask-image: radial-gradient(circle at var(--spread-x) var(--spread-y), #000 calc(var(--spread-r) - 1px), transparent var(--spread-r));
-    animation: theme-spread 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    -webkit-mask-image: radial-gradient(circle at var(--spread-x) var(--spread-y), #000 calc(var(--spread-r) - var(--spread-edge)), rgba(0, 0, 0, 0.84) calc(var(--spread-r) - 0.75 * var(--spread-edge)), rgba(0, 0, 0, 0.5) calc(var(--spread-r) - 0.5 * var(--spread-edge)), rgba(0, 0, 0, 0.16) calc(var(--spread-r) - 0.25 * var(--spread-edge)), transparent var(--spread-r));
+    mask-image: radial-gradient(circle at var(--spread-x) var(--spread-y), #000 calc(var(--spread-r) - var(--spread-edge)), rgba(0, 0, 0, 0.84) calc(var(--spread-r) - 0.75 * var(--spread-edge)), rgba(0, 0, 0, 0.5) calc(var(--spread-r) - 0.5 * var(--spread-edge)), rgba(0, 0, 0, 0.16) calc(var(--spread-r) - 0.25 * var(--spread-edge)), transparent var(--spread-r));
+    animation: theme-spread 0.8s cubic-bezier(0.4, 0.5, 0.3, 1.15) both;
   }
   /* Y2K: a hard-edged bubble grows from the button and overshoots a little before it settles. */
   :root[data-theme-bubble]::view-transition-old(root), :root[data-theme-bubble]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
