@@ -49,6 +49,11 @@
   :root:not([data-skin="apple"]) [data-nav-title] { --tab-offset: var(--title-in-nav) -14px; }
   [data-nav-title] > .library__filters > :is(.segmented--scroll, .waiting__years) { margin-left: var(--tab-offset, 0px); }
   [data-nav-title] > .movie-tools > .segmented--tabs { margin-left: var(--status-indent, var(--tab-offset, 0px)); }
+  /* Shifted tabs leave 4px for the 2px outline, its offset and a 1px gutter. */
+  [data-nav-title] > .movie-tools { --status-focus-offset: var(--title-in-nav) 1px; }
+  :root:not([data-skin="apple"]) [data-nav-title] > .movie-tools > .segmented--tabs > a:focus-visible {
+    outline-offset: var(--status-focus-offset, 3px);
+  }
 }
 .library__sort { flex: none; margin-left: auto; font-size: var(--text-sm); }
 /* Phones: the filters sit closer under the compact page head (globals.css). */
@@ -666,7 +671,8 @@
   :root:not([data-skin]) .book-page[data-nav-title="fold"] > .movie-tools > .segmented--tabs .segmented__pill { background-size: calc(100% - 2 * var(--book-tab-pad, 14px)) 2px; }
 }
 /* On the narrowest phones only the book title moves up a line. */
-@media (max-width: 359px) {
+@media not all and (min-width: 360px) {
+  .book-page[data-nav-title="fold"] > .movie-tools { --status-focus-offset: var(--compact-head) 1px; }
   .movie-page.book-page[data-nav-title="fold"] {
     --stacked-pad: var(--title-beside) var(--list-gap) 0;
     --title-position: var(--title-in-nav) absolute;
