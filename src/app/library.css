@@ -1,3 +1,9 @@
+/* Keep section roots and their loading frames on the wide grid. Photos can be empty,
+ * and only the study root has both the plain study label and a navigation title. */
+.wrap:is(.status-page, .study-projects, .works, .search),
+.wrap[data-nav-title="fold"]:not(.wrap--wide),
+.wrap.page-loading[data-nav-title="row"][aria-label="正在加载学习"] { max-width: 1240px; }
+
 /* Library lists (movies, books, games) and the single-work page. */
 .library__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 24px; }
 .segmented { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--radius-lg); background: var(--soft); }
