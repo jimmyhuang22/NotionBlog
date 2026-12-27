@@ -157,6 +157,8 @@
 .timeline__more span { font-size: var(--text-sm); color: var(--muted); }
 .timeline__notice { margin: 0 0 20px 38px; }
 /* The status page lines its timeline up with the title and the year row, as the library sections line up their grids (F48, 2026-10-28): no inset before the line. The home timeline keeps its inset. */
+/* Keep the original card space after widening the section (1040px less both gutters). */
+.status-page > .timeline { max-width: 984px; }
 .status-page .entry, .status-page .timeline__month { margin-left: 0; }
 .status-page .timeline__more, .status-page .timeline__notice { margin-left: 30px; }
 /* Updates from other sections: a hollow dot, a plain label and a compact linked card. */
@@ -363,6 +365,10 @@ a.home-works__row:focus-visible { outline-offset: -3px; border-radius: var(--rad
  * work on several platforms adds a line under its title for each.
  */
 .works { padding-bottom: 8px; }
+/* A taller platform switch must not push the visible title down. */
+@media (min-width: 541px) {
+  .works > .library__head > h1 { align-self: var(--title-in-nav, flex-start); }
+}
 .works__group + .works__group { margin-top: 32px; }
 .works__group .section-title { padding: 0 4px 10px; font-family: var(--font-sans); font-size: var(--text-base); letter-spacing: 0.04em; color: var(--muted); }
 /*
