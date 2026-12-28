@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ImageAsset } from "../../contracts/content.ts";
+import { imagePreviewSrc } from "../lib/content/image-preview.ts";
 import { coverColumns, coverSizes, photoRatio } from "./album-layout.ts";
 import { useAlbumPicture } from "./album-photo";
 
@@ -11,7 +12,29 @@ function CoverPiece({ image, sizes, eager, urgent, onLost }: { image: ImageAsset
   const tell = useRef(onLost);
   useEffect(() => { tell.current = onLost; });
   useEffect(() => { if (failed) tell.current(); }, [failed]);
-  return <span className="album-cover__piece">{failed ? null : <img {...img} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={urgent ? "high" : undefined} />}</span>;
+
+  // Keep the usual cover visible until its sharper replacement has decoded.
+  const [sharp, setSharp] = useState<HTMLImageElement | null>(null);
+  const large = urgent && img.sizes && image.delivery?.mode === "display-only" &&
+    Math.min(image.width ?? 0, image.delivery.maxWidth) > 800 ? imagePreviewSrc(image, 1600) : null;
+  useEffect(() => {
+    const node = img.ref.current;
+    if (!node || !large || large === image.src) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    if (!desktop.matches) return;
+    let live = true;
+    node.decode().then(async () => {
+      if (!live || !desktop.matches || node.naturalWidth * window.devicePixelRatio <= 800) return;
+      const next = new Image();
+      next.src = large;
+      await next.decode();
+      if (live && desktop.matches) setSharp(next);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [large, image.src, img.ref]);
+  const swapped = sharp && sharp.getAttribute("src") === large
+    ? { src: sharp.src, srcSet: undefined, sizes: undefined, onError: () => setSharp(null) } : {};
+  return <span className="album-cover__piece">{failed ? null : <img {...img} {...swapped} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={urgent ? "high" : undefined} />}</span>;
 }
 
 /**
