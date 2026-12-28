@@ -509,6 +509,11 @@
 .search-hit__title { display: block; min-width: 0; font-family: var(--font-hand); font-size: var(--text-lg); line-height: 1.4; }
 .search-hit__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin-top: 3px; font-size: var(--text-sm); line-height: 1.55; color: var(--muted); }
 .search-hit__meta .search-context { display: inline; margin: 0; }
+/* Use inline flow for course paths and keep flex for other results.
+   Keep separators with the following text and wrap parent titles as units. */
+.search-hit__meta:has(> .search-context) { display: block; }
+.search-hit__meta:has(> .search-context) [aria-hidden] { white-space: nowrap; }
+.search-hit__meta:has(> .search-context) .search-context__parent { display: inline-block; max-width: 100%; }
 .search-hit__excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 5px; font-size: var(--text-sm); line-height: 1.68; color: var(--muted); }
 .search-context { display: block; margin-top: 4px; font-size: var(--text-sm); line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; white-space: normal; }
 .search-context__course { color: var(--accent); font-weight: 500; }

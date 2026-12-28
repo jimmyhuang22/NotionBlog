@@ -69,7 +69,7 @@ export function SearchResults({
                   {facts.length || hit.context ? (
                     <span className="search-hit__meta">
                       {facts.length ? <span>{facts.join(" · ")}</span> : null}
-                      {facts.length && hit.context ? <span aria-hidden="true"> · </span> : null}
+                      {facts.length && hit.context ? <>{" "}<span aria-hidden="true">· </span></> : null}
                       {hit.context ? <SearchContextLine context={hit.context} /> : null}
                     </span>
                   ) : null}
