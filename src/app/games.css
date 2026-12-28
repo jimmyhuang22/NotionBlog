@@ -307,7 +307,7 @@
   .game-tools > nav.segmented--lift:has(:focus-visible)::after { visibility: hidden; }
   @keyframes game-platform-hint { from { opacity: 0; } to { opacity: 1; } }
 }
-.game-dock { position: fixed; z-index: 30; left: 50%; bottom: 22px; display: flex; align-items: center; max-width: calc(100vw - 24px); padding: 4px; border-radius: 999px;
+.game-dock { position: fixed; z-index: 30; left: 50%; bottom: 22px; display: flex; align-items: center; width: max-content; max-width: calc(100vw - 24px); padding: 4px; border-radius: 999px;
   background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45), 0 0 0 1px color-mix(in srgb, var(--rule) 70%, transparent);
   opacity: 0; transform: translate(-50%, 160%); pointer-events: none; transition: transform 0.5s var(--ease), opacity 0.3s; }
@@ -317,8 +317,32 @@
 .game-dock .segmented--lift { flex: 0 1 auto; min-width: 0; }
 .game-dock__rule { width: 1px; height: 22px; margin: 0 6px; background: var(--rule); }
 .game-dock .game-tools__count { display: none; }
+/* Keep focus rings inside the buttons so the row can still scroll when text is enlarged. */
+.game-dock .segmented--lift > a:focus-visible { outline-offset: -2px; }
+.game-dock .segmented--lift > a:is([data-picked], [aria-current]):focus-visible { outline-color: currentColor; outline-offset: -5px; border-radius: 999px; }
+/* Reserve the heavier label width so resizing the row won't interrupt the pill slide. */
+.game-dock nav.segmented--lift > a { display: inline-grid; grid-template-columns: auto auto; justify-content: center; gap: 0; font-weight: 500; }
+.game-dock .segmented--lift .game-platform__icon { grid-area: 1 / 1; margin-right: 7px; }
+.game-dock .game-tools__label, .game-dock .segmented--lift > a::after { grid-area: 1 / 2; }
+.game-dock .segmented--lift > a::after { content: attr(title); visibility: hidden; height: 0; font-weight: 600; }
+@media (max-width: 799.98px) {
+  /* Size by option count, independent of which name is visible. */
+  .game-dock .segmented--lift { gap: 0; width: min(100vw - 32px, 185px + var(--extra-platforms, 0) * 44px); }
+  .game-dock .segmented--lift:has(> a:nth-of-type(3)) { --extra-platforms: 1; }
+  .game-dock .segmented--lift:has(> a:nth-of-type(4)) { --extra-platforms: 2; }
+  .game-dock .segmented--lift:has(> a:nth-of-type(5)) { --extra-platforms: 3; }
+  /* Set a minimum tap size in the flex basis and keep padding constant so the pill stays aligned. */
+  .game-dock nav.segmented--lift > a { flex: 2 0 auto; padding-inline: 4px; }
+  .game-dock .segmented--lift:not([data-moving]) > a:not(:first-of-type, [aria-current]),
+  .game-dock .segmented--lift[data-moving] > a:not(:first-of-type, [data-picked]) {
+    flex: 1 0 40px; padding-inline: 0;
+    &::after { content: none; }
+    & .game-platform__icon { margin-right: 0; }
+    & .game-tools__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+}
 /* Keep the floating back-to-top button clear of the centered game dock on narrow viewports. */
-@media (max-width: 760px) {
+@media (max-width: 920px) {
   body:has(.game-dock[data-up]) .to-top { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 72px); }
 }
 /* A status or platform pressed: the list dims at once while the next is read, as the shelves do; the stage stays. The
@@ -431,7 +455,7 @@
   .game-page .segmented--lift > a { padding: 0 12px; }
   .game-dock { bottom: max(14px, env(safe-area-inset-bottom)); }
   .game-dock:has(.segmented--lift) :is(.game-dock__statuses, .game-dock__rule) { display: none; }
-  .game-dock .segmented--lift > a:not(:first-of-type) .game-tools__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .game-dock .segmented--lift > a { min-height: 44px; }
   .game-line { margin-top: 26px; }
   .game-line__spine { display: none; }
   .game-year { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 32px; }
