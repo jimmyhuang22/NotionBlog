@@ -279,6 +279,34 @@
 .game-page .segmented--lift .game-platform__icon { flex: none; width: 15px; height: 15px; }
 .game-tools__count { font-size: var(--text-xs); font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; transition: color 0.3s var(--ease); }
 .segmented--lift > a:is([aria-current], [data-picked]) .game-tools__count { color: color-mix(in srgb, var(--bg) 65%, transparent); }
+/* Fade the contents inside the scrollport so the track keeps its outline and shadow. */
+@supports (animation-timeline: scroll()) {
+  .game-tools > nav.segmented--lift { --hint-pad: 4px; --hint-bg: var(--card); }
+  [data-skin="apple"] .game-tools > nav.segmented--lift { --hint-pad: 2px; --hint-bg: var(--soft); }
+  [data-skin="y2k"] .game-tools > nav.segmented--lift { --hint-top: 1px; --hint-bg: color-mix(in srgb, #fff 70%, var(--bg)); }
+  .game-tools > nav.segmented--lift::before,
+  .game-tools > nav.segmented--lift::after {
+    content: ""; position: sticky; z-index: 2; pointer-events: none; flex: 0 0 52px;
+    margin-block: calc(var(--hint-top, 0px) - var(--hint-pad)) calc(0px - var(--hint-pad));
+    background:
+      linear-gradient(135deg, transparent 38%, var(--muted) 48% 52%, transparent 62%) 11px calc(50% - 2.5px) / 5px 5px no-repeat,
+      linear-gradient(45deg, transparent 38%, var(--muted) 48% 52%, transparent 62%) 11px calc(50% + 2.5px) / 5px 5px no-repeat,
+      linear-gradient(to right, var(--hint-bg) 22px, transparent);
+    opacity: 0; animation: game-platform-hint linear both; animation-timeline: scroll(nearest inline);
+  }
+  /* Cancel each overlay's 52px width and the extra 2px flex gap. */
+  .game-tools > nav.segmented--lift::before {
+    left: calc(0px - var(--hint-pad)); margin-inline: calc(0px - var(--hint-pad)) calc(var(--hint-pad) - 54px);
+    animation-range: 0px 16px;
+  }
+  .game-tools > nav.segmented--lift::after {
+    right: calc(0px - var(--hint-pad)); margin-inline: calc(var(--hint-pad) - 54px) calc(0px - var(--hint-pad));
+    transform: scaleX(-1); animation-direction: reverse; animation-range: calc(100% - 16px) 100%;
+  }
+  .game-tools > nav.segmented--lift:has(:focus-visible)::before,
+  .game-tools > nav.segmented--lift:has(:focus-visible)::after { visibility: hidden; }
+  @keyframes game-platform-hint { from { opacity: 0; } to { opacity: 1; } }
+}
 .game-dock { position: fixed; z-index: 30; left: 50%; bottom: 22px; display: flex; align-items: center; max-width: calc(100vw - 24px); padding: 4px; border-radius: 999px;
   background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45), 0 0 0 1px color-mix(in srgb, var(--rule) 70%, transparent);
