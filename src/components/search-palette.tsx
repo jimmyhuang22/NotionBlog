@@ -22,6 +22,7 @@ import {
   stepOption,
 } from "../lib/search.ts";
 import { announceMove } from "./page-switch";
+import { useSearchEmpty } from "./search-recovery";
 import { Marked } from "./search-results";
 import { SearchContextLine } from "./search-context-line";
 import { clearRecentQueries, readRecentQueries, saveRecentQuery } from "./search-history";
@@ -42,6 +43,7 @@ interface Results {
 const idle: Results = { status: "idle", query: null, scope: null, hits: [], total: null };
 
 interface AllScopeCounts {
+  hasTotal: boolean;
   query: string;
   total: number;
   kindCounts: Partial<Record<ContentKind, number>>;
@@ -191,7 +193,7 @@ export function SearchPalette({ enabledKinds, timeZone = "Asia/Shanghai" }: { en
           setPrevious(done);
           setActive(page.items.length ? 0 : -1);
           if (scope === null && page.kindCounts) {
-            setAllCounts({ query, total: page.total ?? page.items.length, kindCounts: page.kindCounts });
+            setAllCounts({ query, hasTotal: page.total != null, total: page.total ?? page.items.length, kindCounts: page.kindCounts });
           }
         } else {
           setResults({ status: readProblem(reply.code), query, scope, hits: [], total: null });
@@ -247,13 +249,14 @@ export function SearchPalette({ enabledKinds, timeZone = "Asia/Shanghai" }: { en
   const positiveTabs = query && allCounts?.query === query ? positiveSearchKinds(allCounts.kindCounts, enabledKinds) : [];
   const showTabs = positiveTabs.length > 1;
   const scopedLabel = scope ? (kindLabels[scope] ?? "当前栏目") : null;
+  const empty = open && showingResults && !results.hits.length;
+  const recovery = useSearchEmpty(empty ? query : null, scope, allCounts?.hasTotal ? allCounts : null, open);
   const message = !query ? (text.trim() ? "这个关键词太长，或者包含无法搜索的字符。" : "输入关键词，搜标题和正文。")
     : composing ? null
     : waiting ? "正在搜索…"
     : results.status === "busy" ? "暂时搜不了，请稍后再试。"
     : results.status === "failed" ? "这次搜索没有成功，请稍后再试。"
-    : results.status === "done" && !results.hits.length
-      ? (scopedLabel ? `${scopedLabel}里没有找到“${results.query}”。` : `没有找到包含“${results.query}”的内容。`)
+    : empty ? recovery.message
     : null;
 
   return (
@@ -416,8 +419,8 @@ export function SearchPalette({ enabledKinds, timeZone = "Asia/Shanghai" }: { en
                   setAttempt(current => current + 1);
                   input.current?.focus();
                 }}>重新搜索</button>
-              ) : showingResults && !results.hits.length ? (
-                scope ? (
+              ) : empty ? (
+                recovery.widen ? (
                   <button type="button" className="palette__widen" onClick={() => changeScope(null)}>搜全站</button>
                 ) : (
                   <button type="button" className="search-recovery__action" onClick={() => { input.current?.focus(); input.current?.select(); }}>修改关键词</button>
