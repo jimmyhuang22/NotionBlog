@@ -435,6 +435,12 @@
   .library__name .library__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
   .library__name .library__meta { display: none; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .game-page .library__wall .library__item .game-case,
+  .game-page .game-feature .game-case,
+  .game-page .stage__case .game-case { transform: none; transition: none; }
+  .game-page .stage__thumb { transform: none; transition-property: opacity; }
+}
 @media (max-width: 900px) {
   .game-page { --mark-w: 128px; --mark-gap: 20px; }
   .stage { gap: 28px; padding: 26px 28px; }
