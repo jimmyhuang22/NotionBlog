@@ -4,18 +4,31 @@ import { useEffect, useRef, useState } from "react";
 
 export function CopyButton({ text }: { text: string }) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
-  // One reset at a time: a second copy restarts the wait, so the first one cannot clear the second's "已复制" early.
+  // One timer at a time: a second copy restarts the wait, so the first one cannot clear the second's "已复制" early.
   const reset = useRef(0);
-  useEffect(() => () => window.clearTimeout(reset.current), []);
+  // Only the latest copy may speak: an earlier one that answers late is ignored, as is any that answers after leaving.
+  const latest = useRef(0);
+  useEffect(() => () => {
+    latest.current++;
+    window.clearTimeout(reset.current);
+  }, []);
+  function idleAfter(ms: number) {
+    window.clearTimeout(reset.current);
+    reset.current = window.setTimeout(() => setState("idle"), ms);
+  }
   async function copy() {
+    const turn = ++latest.current;
+    // The previous word gives way only when this copy is slow, so quick clicks do not flicker.
+    idleAfter(200);
+    let result: "done" | "failed" = "done";
     try {
       await navigator.clipboard.writeText(text);
-      setState("done");
     } catch {
-      setState("failed");
+      result = "failed";
     }
-    window.clearTimeout(reset.current);
-    reset.current = window.setTimeout(() => setState("idle"), 1800);
+    if (turn !== latest.current) return;
+    setState(result);
+    idleAfter(1800);
   }
   return (
     <button type="button" className="code__copy" data-state={state} onClick={copy}>
