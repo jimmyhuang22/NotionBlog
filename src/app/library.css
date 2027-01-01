@@ -780,7 +780,7 @@
 .movie-page .segmented--lift > a:is([aria-current], [data-picked]) .movie-tools__count { color: color-mix(in srgb, var(--bg) 65%, transparent); }
 .movie-tools__right .library__sort { margin-left: 0; }
 .movie-tools__right .library__sort a { min-height: 44px; padding: 0 15px; background: var(--card); box-shadow: 0 0 0 1px var(--rule), 0 10px 24px -18px rgb(0 0 0 / 0.45); }
-.movie-dock { position: fixed; z-index: 30; left: 50%; bottom: 22px; display: flex; align-items: center; max-width: calc(100vw - 24px); padding: 4px; border-radius: 999px;
+.movie-dock { position: fixed; z-index: 30; left: 50%; bottom: 22px; display: flex; align-items: center; width: max-content; max-width: calc(100vw - 24px); padding: 4px; border-radius: 999px;
   background: color-mix(in srgb, var(--card) 82%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45), 0 0 0 1px color-mix(in srgb, var(--rule) 70%, transparent);
   opacity: 0; transform: translate(-50%, 160%); pointer-events: none; transition: transform 0.5s var(--ease), opacity 0.3s; }
@@ -790,7 +790,15 @@
 .movie-dock .segmented--lift { flex: 0 1 auto; min-width: 0; }
 .movie-dock__rule { width: 1px; height: 22px; margin: 0 6px; background: var(--rule); }
 .movie-dock .movie-tools__count { display: none; }
-@media (max-width: 760px) {
+/* Keep Apple's shadow clearance inside the scrollport and expose its inset to the pill's content-box observer. */
+[data-skin="apple"] .movie-dock .segmented { padding-block: 0; }
+[data-skin="apple"] .movie-dock .segmented > a { margin-block: 2px; }
+/* Reserve a bold year so a weight change won't resize the row and stop the pill slide. */
+.movie-dock .movie-tools__label:has(.movie-tools__count) { display: inline-grid; justify-items: center; }
+.movie-dock .movie-tools__label:has(.movie-tools__count) > .movie-tools__name,
+.movie-dock .movie-tools__label:has(.movie-tools__count)::before { grid-area: 1 / 1; }
+.movie-dock .movie-tools__label:has(.movie-tools__count)::before { content: "0000"; visibility: hidden; font-weight: 600; }
+@media (max-width: 1100px) {
   body:has(.movie-dock[data-up]) .to-top { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 72px); }
 }
 .movie-page:has(:is(.movie-tools, .movie-dock) .link-pending[data-pending]) :is(.movie-line, .book-desk-wrap) { opacity: 0.45; }
