@@ -20,6 +20,7 @@ export function ContactCard({ code, place, label, className, children }: { code:
   const [copied, setCopied] = useState<"" | "ok" | "fail">("");
   // Set when "写邮件" seemed to open nothing: a machine without a mail app ignores a mailto link without a word.
   const [noMail, setNoMail] = useState(false);
+  const latestCopy = useRef(0);
   const mailTimer = useRef(0);
   const root = useRef<HTMLSpanElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -28,7 +29,7 @@ export function ContactCard({ code, place, label, className, children }: { code:
   const id = useId();
   const email = open ? decode(code) : "";
 
-  const close = () => { setOpen(false); setCopied(""); setNoMail(false); window.clearTimeout(mailTimer.current); };
+  const close = () => { latestCopy.current++; setOpen(false); setCopied(""); setNoMail(false); window.clearTimeout(mailTimer.current); };
   useMenuDismiss(open, close, root, trigger, "inside");
   useEffect(() => {
     if (!open) return;
@@ -45,21 +46,28 @@ export function ContactCard({ code, place, label, className, children }: { code:
   };
 
   const copy = async () => {
+    const turn = ++latestCopy.current;
+    let result: "ok" | "fail" = "ok";
     try {
       await navigator.clipboard.writeText(email);
-      setCopied("ok");
     } catch {
+      result = "fail";
+    }
+    if (turn !== latestCopy.current || !address.current) return;
+    if (result === "fail") {
       // Without the clipboard the address is selected, ready for the reader's own copy.
       const range = document.createRange();
-      if (address.current) { range.selectNodeContents(address.current); getSelection()?.removeAllRanges(); getSelection()?.addRange(range); }
-      setCopied("fail");
+      range.selectNodeContents(address.current);
+      getSelection()?.removeAllRanges();
+      getSelection()?.addRange(range);
     }
+    setCopied(result);
   };
 
   return (
     <span ref={root} className="contact" data-place={place}>
       <button ref={trigger} type="button" className={className} aria-label={label} title={label} aria-expanded={open} aria-controls={open ? id : undefined} data-platform="email"
-        onClick={() => { setOpen(value => !value); setCopied(""); setNoMail(false); }}>{children}</button>
+        onClick={open ? close : () => setOpen(true)}>{children}</button>
       {open ? (
         <span id={id} className="contact__card" role="dialog" aria-label="联系我">
           <span className="contact__label">邮箱</span>
