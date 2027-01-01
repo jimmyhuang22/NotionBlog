@@ -78,7 +78,13 @@ export function createSearchLimiter(limits: SearchLimits = SEARCH_LIMITS, now: (
 
 /** One client per IPv4 address or IPv6 /64, from the address the hosting proxy reports; null when unknown. */
 export function searchClientKey(headers: Headers): string | null {
-  const raw = headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0];
+  // Pin only behind an ingress that overwrites the selected header. Never fall
+  // back to another source on a pinned deployment. The instance budget still applies.
+  const pin = process.env.SELF_HOSTED_DEPLOYMENT === "public-website"
+    ? process.env.SELF_HOSTED_CLIENT_IP_HEADER : undefined;
+  const raw = pin !== undefined
+    ? (pin === "cf-connecting-ip" || pin === "x-real-ip" ? headers.get(pin) : null)
+    : headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0];
   const address = raw?.trim().replace(/^\[|\]$/g, "") ?? "";
   const version = isIP(address);
   if (version === 4) return address;

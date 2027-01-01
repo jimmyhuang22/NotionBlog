@@ -107,3 +107,24 @@ test("/api/search answers a refused search with RATE_LIMITED and Retry-After, wi
   const timeline = { getTimeline: async () => ({ items: [], nextCursor: null }) } as unknown as ContentRepository;
   for (let i = 0; i < 20; i++) assert.equal((await websiteQueryResponse(new Request("https://example.test/api/timeline", { headers: { "x-real-ip": "192.0.2.201" } }), timeline, "timeline")).status, 200);
 });
+
+test("public ingress uses only the configured client address", () => {
+  const previous = process.env;
+  try {
+    process.env = { ...previous, SELF_HOSTED_DEPLOYMENT: "public-website",
+      SELF_HOSTED_CLIENT_IP_HEADER: "cf-connecting-ip" };
+    const headers = new Headers({ "cf-connecting-ip": "192.0.2.1", "x-real-ip": "192.0.2.2",
+      "x-forwarded-for": "192.0.2.3" });
+    assert.equal(searchClientKey(headers), "192.0.2.1");
+    headers.delete("cf-connecting-ip");
+    assert.equal(searchClientKey(headers), null);
+    headers.set("cf-connecting-ip", "invalid");
+    assert.equal(searchClientKey(headers), null);
+    process.env.SELF_HOSTED_CLIENT_IP_HEADER = "x-real-ip";
+    assert.equal(searchClientKey(headers), "192.0.2.2");
+    headers.delete("x-real-ip");
+    assert.equal(searchClientKey(headers), null);
+  } finally {
+    process.env = previous;
+  }
+});
