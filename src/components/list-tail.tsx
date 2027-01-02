@@ -51,24 +51,47 @@ export function ListTail({ className, paging, label, status, end }: {
   }, [pending, wait.round]);
   const slow = pending && wait.slow;
   const mark = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
   const load = useRef(loadMore);
   useEffect(() => { load.current = loadMore; });
 
-  useEffect(() => {
-    if (!LOADS_BY_ITSELF || !mark.current || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(entries => setNear(entries.at(-1)!.isIntersecting), { rootMargin: `0px 0px ${ahead()}px 0px` });
-    observer.observe(mark.current);
-    return () => observer.disconnect();
-  }, []);
-
+  const loadedPastTail = useRef(false);
   const auto = LOADS_BY_ITSELF && hasMore && !problem && !held;
-  // Runs when the end comes into reach, and again when a page has arrived, so a short page does not strand the list.
-  // The observer has not yet seen where that page pushed the end to, so the end is measured here.
   useEffect(() => {
-    if (!auto || pending || !mark.current) return;
-    if (mark.current.getBoundingClientRect().top <= window.innerHeight + ahead()) void load.current();
-  }, [near, auto, pending]);
+    const target = mark.current;
+    if (!auto || pending || !target) return;
+
+    // A jump can skip the observer's entire range, or land before it sees
+    // the previous page move the tail away. Check the final position too.
+    let active = true;
+    let frame: number | null = null;
+    const check = () => {
+      frame = null;
+      const { top, bottom } = target.getBoundingClientRect();
+      // Scroll anchoring can keep a long footer in view after every append.
+      // Allow one catch-up page until the tail comes back into reach.
+      if (bottom >= 0) loadedPastTail.current = false;
+      if (loadedPastTail.current || top > window.innerHeight + ahead()) return;
+      loadedPastTail.current = bottom < 0;
+      void load.current();
+    };
+    check();
+    if (typeof IntersectionObserver === "undefined") return;
+
+    const schedule = () => {
+      if (active && frame === null) frame = window.requestAnimationFrame(check);
+    };
+    const observer = new IntersectionObserver(schedule, { rootMargin: `0px 0px ${ahead()}px 0px` });
+    observer.observe(target);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      active = false;
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, [auto, pending]);
 
   return (
     <div ref={mark} className={className}>
