@@ -159,6 +159,13 @@ a.game-trophy-sum__row:hover .trophy-platform__name, a.game-trophy-sum__row:focu
 .game-trophies__more button:hover { color: var(--accent); }
 .game-trophies__more .game-trophies__more-quiet { color: var(--muted); }
 @media (max-width: 640px) {
+  /* Leave room for 44px targets even when both the grades and the toolbar wrap. */
+  .game-trophies__bar { row-gap: 10px; }
+  .game-trophies__grades { row-gap: 12px; }
+  .game-trophies__bar button, .game-trophies__more button { position: relative; }
+  .game-trophies__bar button::after, .game-trophies__more button::after { content: ""; position: absolute; inset: calc(50% - 22px) 0; }
+  /* Measure from the padding edge, leaving 2px below the grade underline for the next row. */
+  .game-trophies__grades button::after { inset: -10px 0 -4px; }
   /* Three small cards in one row on a phone: the picture on top, the name, grade and rate; no description. */
   .game-trophies__rare { gap: 8px; }
   .game-trophies__rare li { padding: 14px 8px 10px; }
