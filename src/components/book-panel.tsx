@@ -53,6 +53,7 @@ export function BookPanel({ review, excerpts, excerptCount, empty }: {
 
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     const next: View = view === "review" ? "excerpts" : "review";
     show(next);
