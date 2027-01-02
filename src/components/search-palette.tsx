@@ -150,7 +150,7 @@ export function SearchPalette({ enabledKinds, timeZone = "Asia/Shanghai" }: { en
         if (dialog.current?.open) input.current?.select();
         return;
       }
-      const pageField = document.querySelector<HTMLInputElement>(".search__input");
+      const pageField = document.querySelector<HTMLInputElement>("form.search__form .search__input:enabled");
       if (pageField) pageField.focus();
       else {
         setScope(searchScopeForPath(pathname, enabledKinds));
@@ -163,6 +163,11 @@ export function SearchPalette({ enabledKinds, timeZone = "Asia/Shanghai" }: { en
   }, [pathname, enabledKinds]);
 
   useModal(dialog, open);
+
+  // Run after showModal() so the scope button does not keep focus.
+  useEffect(() => {
+    if (open) input.current?.focus();
+  }, [open]);
 
   // Following a result, or any other navigation, puts the palette away.
   useEffect(() => { dialog.current?.close(); }, [pathname]);
@@ -299,7 +304,7 @@ export function SearchPalette({ enabledKinds, timeZone = "Asia/Shanghai" }: { en
               <input
                 ref={input} className="palette__input" type="search" role="combobox" aria-label="搜索内容" aria-autocomplete="list"
                 aria-expanded={count > 0} aria-controls={listId} aria-activedescendant={selected >= 0 ? `${listId}-${selected}` : undefined}
-                placeholder={scopedLabel ? `在${scopedLabel}中搜索…` : "搜标题和正文"} maxLength={MAX_QUERY} autoComplete="off" enterKeyHint="search" autoFocus
+                placeholder={scopedLabel ? `在${scopedLabel}中搜索…` : "搜标题和正文"} maxLength={MAX_QUERY} autoComplete="off" enterKeyHint="search"
                 value={text} onChange={event => setText(event.target.value)} onKeyDown={onKeyDown}
                 onCompositionStart={() => setComposing(true)}
                 onCompositionEnd={event => { setComposing(false); setText((event.target as HTMLInputElement).value); }}
