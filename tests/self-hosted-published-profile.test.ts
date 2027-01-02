@@ -47,6 +47,11 @@ test('published scoped private-disk profiles preserve reader defaults, optional 
     assert.equal(env.DATABASE_READER_ISOLATION, 'enforce');
     assert.equal(env.DATABASE_TLS, 'verify');
     assert.equal(env.CONTENT_PROVIDER, 'database');
+    assert.equal(env.SELF_HOSTED_CLIENT_IP_HEADER, undefined);
+    for (const header of ['cf-connecting-ip', 'x-real-ip']) {
+      await f.write({ SELF_HOSTED_CLIENT_IP_HEADER: header });
+      assert.equal(files.readProfile(f.filename).SELF_HOSTED_CLIENT_IP_HEADER, header);
+    }
     assert.equal(env.SOCIAL_PROVIDER, 'disabled');
     assert.equal(env.SITE_INDEXING_ENABLED, 'false');
     await f.write({ SOCIAL_PROVIDER: 'database', SOCIAL_READER_CONNECTION_MODE: 'transaction',
@@ -70,6 +75,8 @@ test('published scoped private-disk profiles preserve reader defaults, optional 
 test('published profiles reject every unsupported combination and still apply downstream guards', async t => {
   const f = await fixture();
   const cases: Record<string, Record<string, string | undefined>> = {
+    'unsupported ingress header': { SELF_HOSTED_CLIENT_IP_HEADER: 'x-forwarded-for' },
+    'empty ingress header': { SELF_HOSTED_CLIENT_IP_HEADER: '' },
     'v1 content': { DATABASE_CONTENT_VERSION: '1' },
     'unknown publication': { DATABASE_PUBLICATION_MODE: 'unknown' },
     'legacy projection': { DATABASE_READ_PROJECTION: 'legacy' },
